@@ -73,11 +73,30 @@ def generate_launch_description():
         output="screen",
     )
 
+    # gz stamps its depth point cloud with the optical frame but fills it x-forward, so the
+    # cloud is computed from the depth image instead, as the real driver does.
+    depth_to_points = Node(
+        package="depth_image_proc",
+        executable="point_cloud_xyz_node",
+        name=[gz_bridge_name, "_points"],
+        remappings=[
+            ("image_rect", [robot_namespace, component_name, "/zed_node/depth/depth_registered"]),
+            ("camera_info", [robot_namespace, component_name, "/zed_node/depth/camera_info"]),
+            (
+                "points",
+                [robot_namespace, component_name, "/zed_node/point_cloud/cloud_registered"],
+            ),
+        ],
+        namespace=robot_namespace,
+        output="screen",
+    )
+
     return LaunchDescription(
         [
             declare_component_name,
             declare_robot_namespace,
             declare_gz_bridge_name,
             gz_bridge,
+            depth_to_points,
         ]
     )

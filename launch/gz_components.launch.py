@@ -36,7 +36,9 @@ def get_value(node: yaml.Node, key: str):
         return ""
 
 
-def get_launch_description(name: str, package: str, namespace: str, component: yaml.Node):
+def get_launch_description(
+    name: str, package: str, namespace: str, component: yaml.Node, extra_args: dict
+):
     component_name = get_value(component, "name")
     robot_namespace = namespace
 
@@ -83,6 +85,7 @@ def get_launch_description(name: str, package: str, namespace: str, component: y
             "robot_namespace": robot_namespace,
             "component_name": component_name,
             "gz_bridge_name": gz_bridge_name_prefix,
+            **extra_args,
         }.items(),
     )
 
@@ -90,51 +93,69 @@ def get_launch_description(name: str, package: str, namespace: str, component: y
 def get_launch_descriptions_from_yaml_node(
     node: yaml.Node, package: os.PathLike, namespace: str
 ) -> IncludeLaunchDescription:
-    actions = []
+    with open(os.path.join(package, "config", "component_aliases.yaml")) as file:
+        aliases = yaml.safe_load(file)["aliases"]
 
-    components_types_with_names = {
-        "ANT02": "teltonika",
-        "LDR01": "slamtec_rplidar",
-        "LDR02": "slamtec_rplidar",
-        "LDR03": "slamtec_rplidar",
-        "LDR04": "slamtec_rplidar",
-        "LDR06": "slamtec_rplidar",
-        "LDR10": "ouster_os",
-        "LDR11": "ouster_os",
-        "LDR12": "ouster_os",
-        "LDR13": "ouster_os",
-        "LDR14": "ouster_os",
-        "LDR15": "ouster_os",
-        "LDR20": "velodyne",
-        "CAM01": "orbbec_astra",
+    # Canonical component type -> gz_<name>.launch.py that bridges its sensors.
+    gz_launch_names = {
+        "teltonika": "teltonika",
         "camera_box": "camera_box",
-        "CAM02": "intel_realsense_d435",
-        "CAM03": "stereolabs_zed",
-        "CAM04": "stereolabs_zed",
-        "CAM05": "stereolabs_zed",
-        "CAM06": "stereolabs_zed",
-        "CAM11": "luxonis_depthai",
-        "CAM12": "luxonis_depthai",
-        "MAN01": "ur",
-        "MAN02": "ur",
-        # "MAN03": "kinova_lite"  sim_isaac error
-        "MAN04": "kinova_6dof",
-        "MAN05": "kinova_6dof",
-        "MAN06": "kinova_7dof",
-        "MAN07": "kinova_7dof",
-        "GRP02": "robotiq",
-        # "GRP03": "robotiq", Waiting for release
+        "orbbec_astra": "orbbec_astra",
+        "realsense_d435": "intel_realsense_d435",
+        "zed_2": "stereolabs_zed",
+        "zed_2i": "stereolabs_zed",
+        "zed_m": "stereolabs_zed",
+        "zed_x": "stereolabs_zed",
+        "oak_d_pro": "luxonis_depthai",
+        "oak_d_pro_poe": "luxonis_depthai",
+        "oak_d_lite": "luxonis_depthai",
+        "oak_1": "luxonis_depthai",
+        "oak_1_lite": "luxonis_depthai",
+        "rplidar_s1": "slamtec_rplidar",
+        "rplidar_s2": "slamtec_rplidar",
+        "rplidar_a2m12": "slamtec_rplidar",
+        "rplidar_a3": "slamtec_rplidar",
+        "rplidar_c1": "slamtec_rplidar",
+        "rplidar_s3": "slamtec_rplidar",
+        "ouster_os0_32": "ouster_os",
+        "ouster_os0_64": "ouster_os",
+        "ouster_os0_128": "ouster_os",
+        "ouster_os1_32": "ouster_os",
+        "ouster_os1_64": "ouster_os",
+        "ouster_os1_128": "ouster_os",
+        "ouster_os2_32": "ouster_os",
+        "ouster_os2_64": "ouster_os",
+        "ouster_os2_128": "ouster_os",
+        "velodyne_puck": "velodyne",
+        "ur3e": "ur",
+        "ur5e": "ur",
+        # "kinova_lite": sim_isaac error
+        "kinova_gen3_6dof": "kinova_6dof",
+        "kinova_gen3_6dof_vision": "kinova_6dof",
+        "kinova_gen3_7dof": "kinova_7dof",
+        "kinova_gen3_7dof_vision": "kinova_7dof",
+        "robotiq_2f_85": "robotiq",
+        # GRP03 waiting for release
         # https://github.com/PickNikRobotics/ros2_robotiq_gripper/blob/main/robotiq_description/urdf/robotiq_2f_85_macro.urdf.xacro
         "WCH02": "wibotic_station",
     }
 
+    mono_cameras = ["oak_1", "oak_1_lite"]
+
+    actions = []
     for component in node["components"]:
-        component_type = component["type"]
-        if component_type in components_types_with_names:
-            launch_description = get_launch_description(
-                components_types_with_names[component_type], package, namespace, component
+        component_type = aliases.get(component["type"], component["type"])
+        if component_type in gz_launch_names:
+            extra_args = {}
+            if gz_launch_names[component_type] == "luxonis_depthai":
+                extra_args["stereo"] = str(component_type not in mono_cameras)
+            if gz_launch_names[component_type] in ("kinova_6dof", "kinova_7dof"):
+                extra_args["vision"] = str(component_type.endswith("_vision"))
+            actions.append(
+                get_launch_description(
+                    gz_launch_names[component_type], package, namespace, component, extra_args
+                )
             )
-            actions.append(launch_description)
 
     return actions
 

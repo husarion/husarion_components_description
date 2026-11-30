@@ -20,6 +20,7 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
+  <depend condition="($HUSARION_ROS_BUILD_TYPE == simulation)">depth_image_proc</depend>
   <depend>depthai_descriptions</depend>
   <depend condition="($HUSARION_ROS_BUILD_TYPE == simulation)">joint_trajectory_controller</depend>
   <depend condition="($HUSARION_ROS_BUILD_TYPE == simulation)">kortex_description</depend>

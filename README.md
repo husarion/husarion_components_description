@@ -190,6 +190,31 @@ node that stamps `camera_optical_frame` needs no change. In Gazebo it publishes
 | teltonika        | ANT02 | Teltonika 003R-00253 |
 | wibotic_receiver | WCH01 | Wibotic receiver     |
 
+## Simulated sensors
+
+`launch/gz_components.launch.py` bridges each sensor's Gazebo topics to ROS under the names
+and frames its vendor's ROS 2 driver uses, so the same config works in simulation and on the
+robot. `<name>` is the component's `name` (the default in brackets), prefixed by the robot
+namespace.
+
+| Type | Topics | Frame | Driver |
+| ---- | ------ | ----- | ------ |
+| rplidar_* | `scan` | `laser` | rplidar_ros |
+| ouster_* | `ouster/points` | `os_lidar` | ouster-ros |
+| velodyne_puck | `velodyne_points` | `velodyne` | velodyne |
+| orbbec_astra (`camera`) | `<name>/color/image_raw`, `<name>/depth/image_raw`, `<name>/depth/points` + `camera_info` | `<name>_color_optical_frame`, `<name>_depth_optical_frame` | OrbbecSDK_ROS2 |
+| realsense_d435 (`camera`) | `<name>/color/image_raw`, `<name>/depth/image_rect_raw`, `<name>/depth/color/points` + `camera_info` | `<name>_color_optical_frame`, `<name>_depth_optical_frame` | realsense-ros with `camera_namespace:=''` |
+| zed_* (`zed`) | `<name>/zed_node/rgb/color/rect/image`, `<name>/zed_node/depth/depth_registered`, `<name>/zed_node/point_cloud/cloud_registered` + `camera_info` | `<name>_left_camera_frame_optical` | zed-ros2-wrapper v5.1+ |
+| oak_* (`oak`) | `<name>/rgb/image_raw`, `<name>/stereo/image_raw` (aligned to RGB), `<name>/points` + `camera_info`; OAK-1 models RGB only | `<name>_rgb_camera_optical_frame` | depthai-ros, husarion-depthai snap |
+| camera_box (`camera`) | `<name>/image_raw` + `camera_info` | `<name>_optical_frame` | usb_cam, v4l2_camera |
+| kinova_gen3_*_vision (`kinova`) | `<name>/color/image_raw`, `<name>/depth/image_raw`, `<name>/depth/color/points` + `camera_info` | `<name>_camera_color_frame` | kinova_vision |
+| teltonika (`gps`) | `<name>/fix` | `<name>_antenna` | |
+
+Point clouds of depth cameras come from `depth_image_proc`, not from Gazebo: a gz depth
+camera stamps its cloud with the optical frame but fills it with x forward, so the cloud
+would be turned 90 degrees. The simulated clouds have `x y z` only; the lidar clouds have
+`x y z intensity ring` and no per-point time.
+
 ## Custom component
 
 Use `type: custom` to attach your own URDF/xacro (with its meshes) without adding a new

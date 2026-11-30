@@ -1,0 +1,12 @@
+---
+# Stereo depth of depthai_ros_driver, aligned to RGB; only on models with a stereo pair.
+  - topic_name: <robot_namespace><component_name>/stereo/camera_info
+    ros_type_name: sensor_msgs/msg/CameraInfo
+    gz_type_name: gz.msgs.CameraInfo
+    lazy: true
+    direction: GZ_TO_ROS
+  - topic_name: <robot_namespace><component_name>/stereo/image_raw
+    ros_type_name: sensor_msgs/msg/Image
+    gz_type_name: gz.msgs.Image
+    lazy: true
+    direction: GZ_TO_ROS
