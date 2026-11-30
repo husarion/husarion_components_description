@@ -4,14 +4,14 @@ Changelog for package husarion_components_description
 
 Forthcoming
 -----------
-* Add Velodyne Alpha Prime URDF (LDR22)
-* Add Ouster OS2-32/64/128 (LDR16/17/18) and OSDome-64/128 (LDR40/41)
+* Add Ouster OSDome-64/128 (LDR40/41); OS2 lidar origin at 78.296 mm (Rev7), Husarion meshes with the connector on the sensor frame's -x
 * Add Livox MID-360 (LDR50)
 * Add Intel RealSense D555 (CAM07)
 * Add tests for mesh paths and gz bridge topics
-* Describe ZED 2/2i/X and OAK-D-PRO with Husarion meshes (frames unchanged, checked against zed_description / depthai_descriptions)
+* Describe ZED 2/2i/X, OAK-D Pro (CAM11) and OAK-D Pro PoE (CAM12) with Husarion meshes (frames unchanged, checked against zed_description / depthai_descriptions)
 * Add Luxonis OAK-D CM4 PoE (CAM08), OAK-1 PoE (CAM09) and OAK-D S2 PoE (CAM10)
-* Start gz bridges also for component names and aliases (config/component_types.yaml shared by xacro and launch); warn about unknown component types in simulation
+* Warn about unknown component types in simulation
+* Make the OS2, OSDome, MID-360 and OAK mesh materials non-metallic for Gazebo
 
 0.1.1 (2026-06-29)
 ------------------

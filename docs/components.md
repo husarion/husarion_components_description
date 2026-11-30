@@ -26,14 +26,59 @@ node that stamps `camera_optical_frame` needs no change. In Gazebo it publishes
     fov: 60
 ```
 
-## OAK-D Pro PoE (`oak_d_pro_poe`, `CAM12`)
+## Luxonis OAK (`oak_d_pro`, `oak_d_pro_poe`, `oak_d_s2_poe`, `oak_d_cm4_poe`, `oak_1_poe`)
 
-`oak_d_pro_poe` (CAM12) has the frames depthai stamps (`<name>_rgb_camera_optical_frame`,
-`<name>_left_…`, `<name>_right_…`; the default name is `oak`) and is drawn with depthai's OAK-D S2
-PoE mesh, whose bounding box is the Pro PoE's 111 x 40 x 31.3 mm. `xyz` places `<name>_link`, on the RGB
-camera's axis 1.7 mm behind the front face. From it (x forward, y left, z up) the M4 mounting
-holes are at x -29.6, y ±37.5, z +1.0 mm and the 1/4-20 tripod hole at x -15.5, y -37.5,
-z -29.5 mm (see the comment in `urdf/components.urdf.xacro` for the sources).
+These OAK cameras are drawn with Husarion meshes (`urdf/luxonis_oak.urdf.xacro`); their frames are
+the ones depthai stamps (`<name>_rgb_camera_optical_frame`, `<name>_left_…`, `<name>_right_…`;
+the default name is `oak`), following `depthai_descriptions`. `oak_d_lite`, `oak_1` and
+`oak_1_lite` still use the `depthai_descriptions` meshes.
+
+`xyz` places `<name>_link`, which is the RGB camera on the front face (as in
+`depthai_descriptions`) - not the mounting point. From `<name>_link` (x forward, y left, z up) the
+1/4-20 tripod hole of each mesh is at:
+
+| Type | Tripod hole x / y / z [mm] |
+| ---- | -------------------------- |
+| oak_d_pro (CAM11) | -17.4 / -37.5 / -19.5 |
+| oak_d_pro_poe (CAM12), oak_d_s2_poe (CAM10) | -25.8 / -37.5 / -29.5 |
+| oak_d_cm4_poe (CAM08) | -13.5 / +88.0 / -39.0 |
+| oak_1_poe (CAM09) | -22.2 / -22.0 / -41.0 |
+
+So a camera screwed onto a plate at `p` needs `xyz` = `p` minus the offset above (for `rpy` 0).
+
+- `oak_d_pro_poe` (CAM12) has the S2 PoE enclosure (board NG9097, 111 x 40 x 31.3 mm, Luxonis'
+  datasheet) and its frames; the projector window is not drawn and there is no IMU frame.
+- `oak_d_cm4_poe` (CAM08): the stereo cameras are 90 mm apart with the RGB camera 13 mm from the
+  right one (left +77 mm, right -13 mm; Luxonis' `depthai-boards` OAK-D-CM4-POE.json), not at the
+  +-37.5 mm `depthai_descriptions` 2.13 uses for every model.
+- `oak_1_poe` (CAM09) has a single RGB camera: no stereo frames and no depth in simulation.
+
+## Stereolabs ZED 2 / 2i / X (`zed_2`, `zed_2i`, `zed_x`)
+
+Drawn with Husarion meshes (`urdf/stereolabs_zed_camera.urdf.xacro`). The frames follow
+`zed_description` 0.2.0, which `test_zed_frames_match_zed_description` checks. `xyz` places
+`<name>_camera_link`, the tripod screw hole on the bottom. ZED M uses the `zed_description` mesh.
+
+## Intel RealSense D555 (`realsense_d555`, `CAM07`)
+
+Frames as for the D435: `xyz` places `<name>_bottom_screw_frame` (the tripod hole on the bottom),
+`<name>_link` is the depth start point of the left IR imager. The D555 datasheet doesn't give that
+point, so the D455 values from `realsense2_description` are used (same D450 optical module):
+4.65 mm behind the front face. The depth, infra and color frames exist in simulation only (the
+driver publishes them on the robot); there are no IMU frames yet.
+
+## Ouster OS2 and OSDome
+
+`os_lidar` is 78.296 mm above the base on the OS2 (Rev7 datasheet drawing; older units, e.g.
+OS-2-32-U0, report 74.296 mm) and 47.824 mm on the OSDome; check the unit's own
+`lidar_intrinsics` for the exact value. The OSDome sees a hemisphere: from the horizontal plane up
+to the zenith (`ouster_osdome_64` / `_128`, LDR40 / LDR41).
+
+## Livox MID-360 (`livox_mid360`, `LDR50`)
+
+`livox_frame` is 47 mm above the bottom mounting surface, x away from the M12 connector
+(livox_ros_driver2 stamps the cloud and the IMU in it). In Gazebo the non-repetitive scan pattern
+is approximated with a regular grid of a similar point count (40 x 500 rays, -7 to +52 deg, 10 Hz).
 
 ## Rack (`rack`, `RCK`)
 
@@ -67,11 +112,12 @@ namespace.
 | ---- | ------ | ----- | ------ |
 | rplidar_* | `scan` | `laser` | rplidar_ros |
 | ouster_* | `ouster/points` | `os_lidar` | ouster-ros |
-| velodyne_puck | `velodyne_points` | `velodyne` | velodyne |
+| velodyne_puck, velodyne_alpha_prime | `velodyne_points` | `velodyne` | velodyne |
+| livox_mid360 | `livox/lidar` (PointCloud2, `xfer_format: 0`) | `livox_frame` | livox_ros_driver2 |
 | orbbec_astra (`camera`) | `<name>/color/image_raw`, `<name>/depth/image_raw`, `<name>/depth/points` + `camera_info` | `<name>_color_optical_frame`, `<name>_depth_optical_frame` | OrbbecSDK_ROS2 |
-| realsense_d435 (`camera`) | `<name>/color/image_raw`, `<name>/depth/image_rect_raw`, `<name>/depth/color/points` + `camera_info` | `<name>_color_optical_frame`, `<name>_depth_optical_frame` | realsense-ros with `camera_namespace:=''` |
+| realsense_d435, realsense_d555 (`camera`) | `<name>/color/image_raw`, `<name>/depth/image_rect_raw`, `<name>/depth/color/points` + `camera_info` | `<name>_color_optical_frame`, `<name>_depth_optical_frame` | realsense-ros with `camera_namespace:=''` |
 | zed_* (`zed`) | `<name>/zed_node/rgb/color/rect/image`, `<name>/zed_node/depth/depth_registered`, `<name>/zed_node/point_cloud/cloud_registered` + `camera_info` | `<name>_left_camera_frame_optical` | zed-ros2-wrapper v5.1+ |
-| oak_* (`oak`) | `<name>/rgb/image_raw`, `<name>/stereo/image_raw` (aligned to RGB), `<name>/points` + `camera_info`; OAK-1 models RGB only | `<name>_rgb_camera_optical_frame` | depthai-ros, husarion-depthai snap |
+| oak_* (`oak`) | `<name>/rgb/image_raw`, `<name>/stereo/image_raw` (aligned to RGB), `<name>/points` + `camera_info`; OAK-1 models (incl. OAK-1 PoE) RGB only | `<name>_rgb_camera_optical_frame` | depthai-ros, husarion-depthai snap |
 | camera_box (`camera`) | `<name>/image_raw` + `camera_info` | `<name>_optical_frame` | usb_cam, v4l2_camera |
 | kinova_gen3_*_vision (`kinova`) | `<name>/color/image_raw`, `<name>/depth/image_raw`, `<name>/depth/color/points` + `camera_info` | `<name>_camera_color_frame` | kinova_vision |
 | teltonika (`gps`) | `<name>/fix` | `<name>_antenna` | |
@@ -80,6 +126,9 @@ Point clouds of depth cameras come from `depth_image_proc`, not from Gazebo: a g
 camera stamps its cloud with the optical frame but fills it with x forward, so the cloud
 would be turned 90 degrees. The simulated clouds have `x y z` only; the lidar clouds have
 `x y z intensity ring` and no per-point time.
+
+A component `type` the package doesn't know (e.g. a typo) is skipped in the URDF and reported
+with a warning in the simulation launch log.
 
 ## Direct xacro include
 
