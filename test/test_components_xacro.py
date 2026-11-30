@@ -51,6 +51,7 @@ components_types_with_names = {
     "LDR17": ["ouster_os2_64", "os_lidar", "os_lidar", "ouster", ""],
     "LDR18": ["ouster_os2_128", "os_lidar", "os_lidar", "ouster", ""],
     "LDR20": ["velodyne_puck", "velodyne", "velodyne", "velodyne", ""],
+    "LDR22": ["velodyne_alpha_prime", "velodyne", "velodyne", "velodyne", ""],
     "CAM01": ["orbbec_astra", "link", "color_frame", "camera_color", "camera"],
     "camera_box": ["front_camera", "link", "link", "color", "camera"],
     "CAM03": ["zed2", "camera_center", "left_camera_frame", "camera_color", "zed"],

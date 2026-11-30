@@ -127,6 +127,7 @@ def get_launch_descriptions_from_yaml_node(
         "ouster_os2_64": "ouster_os",
         "ouster_os2_128": "ouster_os",
         "velodyne_puck": "velodyne",
+        "velodyne_alpha_prime": "velodyne",
         "ur3e": "ur",
         "ur5e": "ur",
         # "kinova_lite": sim_isaac error
