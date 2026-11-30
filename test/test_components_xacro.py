@@ -490,15 +490,30 @@ def _render_xacro(tmpdir_factory, folder, content):
     return xacro.process_file(str(path))
 
 
-def _assert_same_frames(type_name, ours, reference, root, ignored=(), overrides=None):
+def _package_version(package):
+    """Version of an installed package, read from its package.xml."""
+    path = os.path.join(get_package_share_directory(package), "package.xml")
+    version = xml.dom.minidom.parse(path).getElementsByTagName("version")[0].firstChild.data
+    return tuple(int(part) for part in version.strip().split("."))
+
+
+def _assert_same_frames(
+    type_name, ours, reference, root, ignored=(), overrides=None, reference_package=None
+):
     """Our frames must match the manufacturer frames (names and poses relative to `root`).
     `ignored` - links not compared, `overrides` - {link: expected translation} where we
     deliberately differ from the manufacturer description."""
     overrides = overrides or {}
+    reference_label = (
+        f"{reference_package} {'.'.join(map(str, _package_version(reference_package)))}"
+        if reference_package
+        else "reference"
+    )
     our_frames = {k: v for k, v in _frames_from(ours, root).items() if k not in ignored}
     ref_frames = {k: v for k, v in _frames_from(reference, root).items() if k not in ignored}
     assert set(our_frames) == set(ref_frames), (
-        f"{type_name}: frame names differ from the manufacturer description - "
+        f"{type_name}: frame names differ from the manufacturer description "
+        f"({reference_label}) - "
         f"missing: {sorted(set(ref_frames) - set(our_frames))}, "
         f"extra: {sorted(set(our_frames) - set(ref_frames))}"
     )
@@ -508,11 +523,11 @@ def _assert_same_frames(type_name, ours, reference, root, ignored=(), overrides=
         for i in range(3):
             assert (
                 abs(our_trans[i] - expected[i]) < 1e-6
-            ), f"{type_name}: {link} position {our_trans} != {expected}"
+            ), f"{type_name}: {link} position {our_trans} != {expected} ({reference_label})"
             for j in range(3):
                 assert (
                     abs(our_rot[i][j] - ref_rot[i][j]) < 1e-6
-                ), f"{type_name}: {link} orientation differs from the manufacturer description"
+                ), f"{type_name}: {link} orientation differs from {reference_label}"
 
 
 def _assert_gz_frames_exist(type_name, urdf):
@@ -539,12 +554,22 @@ ZED_REFERENCE_XACRO = """<robot name="reference" xmlns:xacro="http://wiki.ros.or
 def test_zed_frames_match_zed_description(tmpdir_factory):
     """Own ZED descriptions (Husarion meshes) keep the frames of zed_description, so the
     zed-ros2-wrapper data lands in the right place. Fails when Stereolabs changes them."""
+    # The ZED frames follow zed_description 0.2.0; a distro whose binaries are older (e.g.
+    # Lyrical, still at 0.1.5 with a different optical_offset_x) has nothing to compare against.
+    version = _package_version("zed_description")
+    if version < (0, 2, 0):
+        pytest.skip(
+            f"installed zed_description {'.'.join(map(str, version))} predates 0.2.0, "
+            "which the ZED frames follow"
+        )
     for type_name, model in {"zed_2": "zed2", "zed_2i": "zed2i", "zed_x": "zedx"}.items():
         ours = _render_single(tmpdir_factory, type_name, component_name="")
         reference = _render_xacro(
             tmpdir_factory, f"ref_{model}", ZED_REFERENCE_XACRO.format(model=model)
         )
-        _assert_same_frames(type_name, ours, reference, root="zed_camera_link")
+        _assert_same_frames(
+            type_name, ours, reference, root="zed_camera_link", reference_package="zed_description"
+        )
         _assert_gz_frames_exist(type_name, ours)
 
 
@@ -602,6 +627,7 @@ def test_oak_frames_match_depthai_descriptions(tmpdir_factory):
             root="oak_link",
             ignored=("oak_model_collision",) + ignored,
             overrides=overrides,
+            reference_package="depthai_descriptions",
         )
         _assert_gz_frames_exist(type_name, ours)
 
