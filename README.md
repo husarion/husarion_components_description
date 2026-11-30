@@ -79,6 +79,9 @@ Some types accept extra fields (e.g. `RCK` takes `elements`, `custom` takes `pac
 Put the **Name** in `type:` (recommended) or the **Code** — both resolve to the same
 component. Some devices have no code (e.g. `rplidar_c1`) and are selected by name only.
 A few short aliases also work: `astra`, `realsense`, `oak`, `wibotic`.
+Names, codes and aliases work the same way for the URDF and for the simulation (gz bridges); all
+accepted values are listed in [config/component_types.yaml](config/component_types.yaml). In
+simulation an unknown `type` is reported with a warning in the launch log.
 
 ### Frames & mounts
 

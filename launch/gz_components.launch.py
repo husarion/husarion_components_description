@@ -18,6 +18,7 @@ import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch_ros.actions import SetParameter
 
+import launch.logging
 from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
@@ -26,6 +27,8 @@ from launch.actions import (
 )
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import EnvironmentVariable, LaunchConfiguration
+
+logger = launch.logging.get_logger("husarion_components_description")
 
 
 def get_value(node: yaml.Node, key: str):
@@ -86,63 +89,39 @@ def get_launch_description(name: str, package: str, namespace: str, component: y
     )
 
 
+def load_component_types(package: os.PathLike) -> dict:
+    """Aliases, gz bridges and known types shared with urdf/components.urdf.xacro."""
+    with open(os.path.join(package, "config", "component_types.yaml")) as file:
+        return yaml.safe_load(file)
+
+
+def resolve_gz_bridge(component_type, component_types: dict):
+    """Return (canonical name, gz bridge or None, known) for a component `type` - a
+    canonical name, a code or a short alias."""
+    canonical_name = component_types["aliases"].get(component_type, component_type)
+    gz_bridge = component_types["gz_bridges"].get(canonical_name)
+    known = gz_bridge is not None or canonical_name in component_types["known_types"]
+    return canonical_name, gz_bridge, known
+
+
 def get_launch_descriptions_from_yaml_node(
     node: yaml.Node, package: os.PathLike, namespace: str
 ) -> IncludeLaunchDescription:
     actions = []
+    component_types = load_component_types(package)
 
-    components_types_with_names = {
-        "ANT02": "teltonika",
-        "LDR01": "slamtec_rplidar",
-        "LDR02": "slamtec_rplidar",
-        "LDR03": "slamtec_rplidar",
-        "LDR04": "slamtec_rplidar",
-        "LDR06": "slamtec_rplidar",
-        "LDR10": "ouster_os",
-        "LDR11": "ouster_os",
-        "LDR12": "ouster_os",
-        "LDR13": "ouster_os",
-        "LDR14": "ouster_os",
-        "LDR15": "ouster_os",
-        "LDR16": "ouster_os",
-        "LDR17": "ouster_os",
-        "LDR18": "ouster_os",
-        "LDR40": "ouster_os",
-        "LDR41": "ouster_os",
-        "LDR20": "velodyne",
-        "LDR22": "velodyne",
-        "LDR50": "livox_mid360",
-        "CAM01": "orbbec_astra",
-        "CAM02": "intel_realsense_d435",
-        "CAM03": "stereolabs_zed",
-        "CAM04": "stereolabs_zed",
-        "CAM05": "stereolabs_zed",
-        "CAM06": "stereolabs_zed",
-        "CAM07": "intel_realsense_d435",  # same realsense-ros topics as D435
-        "CAM08": "luxonis_depthai",
-        "CAM09": "luxonis_depthai",
-        "CAM10": "luxonis_depthai",
-        "CAM11": "luxonis_depthai",
-        "MAN01": "ur",
-        "MAN02": "ur",
-        # "MAN03": "kinova_lite"  sim_isaac error
-        "MAN04": "kinova_6dof",
-        "MAN05": "kinova_6dof",
-        "MAN06": "kinova_7dof",
-        "MAN07": "kinova_7dof",
-        "GRP02": "robotiq",
-        # "GRP03": "robotiq", Waiting for release
-        # https://github.com/PickNikRobotics/ros2_robotiq_gripper/blob/main/robotiq_description/urdf/robotiq_2f_85_macro.urdf.xacro
-        "WCH02": "wibotic_station",
-    }
-
-    for component in node["components"]:
+    for index, component in enumerate(node["components"]):
         component_type = component["type"]
-        if component_type in components_types_with_names:
-            launch_description = get_launch_description(
-                components_types_with_names[component_type], package, namespace, component
-            )
+        _, gz_bridge, known = resolve_gz_bridge(component_type, component_types)
+        if gz_bridge is not None:
+            launch_description = get_launch_description(gz_bridge, package, namespace, component)
             actions.append(launch_description)
+        elif not known:
+            logger.warning(
+                f"unknown component type '{component_type}' "
+                f"(components[{index}]) - no gz bridge started. "
+                'See README "Available components".'
+            )
 
     return actions
 

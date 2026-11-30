@@ -13,9 +13,10 @@
 # limitations under the License.
 
 
-import ast
+import importlib.util
 import math
 import os
+import re
 import xml
 import xml.dom
 import xml.dom.minidom
@@ -265,10 +266,12 @@ def test_zed_uses_v5_topics(tmpdir_factory):
 MESH_URI_PREFIX = "package://husarion_components_description/"
 
 
-def _render_single(tmpdir_factory, type_name, component_name="front"):
+def _render_single(tmpdir_factory, type_name, component_name="front", extra=None):
     config_path = tmpdir_factory.mktemp(type_name).join("config.yaml")
     utils = ComponentsYamlParseUtils(str(config_path))
-    utils.save_yaml({"components": [utils.create_component(type_name, component_name)]})
+    component = utils.create_component(type_name, component_name)
+    component.update(extra or {})
+    utils.save_yaml({"components": [component]})
     assert utils.does_urdf_parse(), f"{type_name} failed to parse"
     return utils._urdf
 
@@ -284,26 +287,34 @@ def test_mesh_files_exist(tmpdir_factory):
             assert os.path.isfile(path), f"{type_name}: mesh {uri} does not exist"
 
 
-def _gz_bridge_launch_names():
-    """Component code -> gz launch name, read from gz_components.launch.py."""
-    launch_path = os.path.join(husarion_components_description, "launch/gz_components.launch.py")
-    with open(launch_path, encoding="utf-8") as file:
-        tree = ast.parse(file.read())
-    for node in ast.walk(tree):
-        if (
-            isinstance(node, ast.Assign)
-            and isinstance(node.targets[0], ast.Name)
-            and node.targets[0].id == "components_types_with_names"
-        ):
-            return ast.literal_eval(node.value)
-    raise AssertionError("components_types_with_names not found in gz_components.launch.py")
+COMPONENT_TYPES_PATH = os.path.join(husarion_components_description, "config/component_types.yaml")
+GZ_COMPONENTS_LAUNCH_PATH = os.path.join(
+    husarion_components_description, "launch/gz_components.launch.py"
+)
+
+
+def _component_types():
+    with open(COMPONENT_TYPES_PATH, encoding="utf-8") as file:
+        return yaml.safe_load(file)
+
+
+def _gz_components_launch():
+    """gz_components.launch.py imported as a module (its functions start no processes)."""
+    spec = importlib.util.spec_from_file_location(
+        "gz_components_launch", GZ_COMPONENTS_LAUNCH_PATH
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def test_gz_sensor_topics_are_bridged(tmpdir_factory):
     """Every gz sensor topic of a bridged component is present in its gz bridge config
     (directly or as the `<topic>/points` point cloud published by gz)."""
-    for type_name, launch_name in _gz_bridge_launch_names().items():
-        if type_name not in components_types_with_names:
+    launch_module = _gz_components_launch()
+    for type_name in components_types_with_names:
+        _, launch_name, _ = launch_module.resolve_gz_bridge(type_name, _component_types())
+        if launch_name is None:
             continue
         bridge_config_path = os.path.join(
             husarion_components_description, f"config/gz_{launch_name}_remappings.yaml"
@@ -328,6 +339,104 @@ def test_gz_sensor_topics_are_bridged(tmpdir_factory):
             assert (
                 topic in bridged_topics or topic + "/points" in bridged_topics
             ), f"{type_name}: gz topic {topic} is not bridged in {bridge_config_path}"
+
+
+def _dispatcher_types():
+    """Canonical type names handled by urdf/components.urdf.xacro."""
+    path = os.path.join(husarion_components_description, "urdf/components.urdf.xacro")
+    with open(path, encoding="utf-8") as file:
+        dispatcher = file.read()
+    model_dicts = re.findall(
+        r'name="\w+_models_dict"\s+value="\$\{dict \(\[(.*?)\]\)\}"', dispatcher, re.S
+    )
+    types = {key for block in model_dicts for key in re.findall(r"\('(\w+)', '[\w-]+'\)", block)}
+    types |= set(re.findall(r"type == '(\w+)'", dispatcher)) - {"custom"}
+    return types
+
+
+# Rendering Kinova needs kortex_description and is skipped in the other tests as well;
+# the Wibotic station is a world object started by its own launch, not part of the robot URDF.
+NOT_RENDERED_TYPES = {
+    "kinova_gen3_6dof",
+    "kinova_gen3_6dof_vision",
+    "kinova_gen3_7dof",
+    "kinova_gen3_7dof_vision",
+    "wibotic_station",
+}
+
+
+def test_component_types_match_dispatcher(tmpdir_factory):
+    """config/component_types.yaml and the xacro dispatcher describe the same components."""
+    component_types = _component_types()
+    listed = set(component_types["gz_bridges"]) | set(component_types["known_types"])
+    dispatched = _dispatcher_types()
+
+    assert set(component_types["aliases"].values()) <= listed, (
+        "aliases point to types missing in gz_bridges/known_types: "
+        f"{sorted(set(component_types['aliases'].values()) - listed)}"
+    )
+    assert dispatched <= listed, (
+        "types handled by components.urdf.xacro missing in config/component_types.yaml: "
+        f"{sorted(dispatched - listed)}"
+    )
+    assert listed - NOT_RENDERED_TYPES <= dispatched, (
+        "types in config/component_types.yaml not handled by components.urdf.xacro: "
+        f"{sorted(listed - NOT_RENDERED_TYPES - dispatched)}"
+    )
+
+    extra = {"rack": {"elements": [{"length": 0.2, "xyz": "0 0 0", "rpy": "0 0 0"}]}}
+    for type_name in sorted(listed - NOT_RENDERED_TYPES):
+        urdf = _render_single(tmpdir_factory, type_name, extra=extra.get(type_name))
+        assert len(urdf.getElementsByTagName("link")) > 1, f"{type_name} adds no links"
+
+
+def test_gz_bridge_for_names_and_aliases():
+    """Codes, canonical names and short aliases start the same gz bridge."""
+    launch_module = _gz_components_launch()
+    component_types = _component_types()
+    for alias, canonical_name in component_types["aliases"].items():
+        assert launch_module.resolve_gz_bridge(alias, component_types) == (
+            launch_module.resolve_gz_bridge(canonical_name, component_types)
+        ), f"{alias} and {canonical_name} resolve differently"
+
+    expected = {
+        "CAM11": "luxonis_depthai",
+        "oak_d_pro": "luxonis_depthai",
+        "oak": "luxonis_depthai",
+        "realsense": "intel_realsense_d435",
+        "ouster_os2_64": "ouster_os",
+        "rplidar_c1": "slamtec_rplidar",
+        "WCH02": "wibotic_station",
+        "rack": None,
+    }
+    for type_name, gz_bridge in expected.items():
+        assert launch_module.resolve_gz_bridge(type_name, component_types)[1] == gz_bridge
+
+
+class _WarningLogger:
+    def __init__(self):
+        self.messages = []
+
+    def warning(self, message):
+        self.messages.append(message)
+
+
+def test_unknown_component_type_warns():
+    """An unknown type only logs a warning - the simulation keeps starting."""
+    launch_module = _gz_components_launch()
+    launch_module.logger = _WarningLogger()
+    config = {
+        "components": [
+            {"type": "rack", "parent_link": "cover_link"},
+            {"type": "LDR22,", "parent_link": "cover_link"},
+        ]
+    }
+    actions = launch_module.get_launch_descriptions_from_yaml_node(
+        config, husarion_components_description, ""
+    )
+    assert actions == []
+    assert len(launch_module.logger.messages) == 1
+    assert "unknown component type 'LDR22,' (components[1])" in launch_module.logger.messages[0]
 
 
 def test_urdf_is_valid_launch_parameter(tmpdir_factory):
