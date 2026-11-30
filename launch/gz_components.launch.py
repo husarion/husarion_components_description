@@ -43,6 +43,7 @@ def get_launch_description(name: str, package: str, namespace: str, component: y
     # choose a default name
     # these are also defined in husarion_components_description/urdf/*.xacro files
     default_component_names = {
+        "camera_box": "camera",
         "intel_realsense_d435": "camera",
         "kinova_6dof": "kinova",
         "kinova_7dof": "kinova",
@@ -106,6 +107,7 @@ def get_launch_descriptions_from_yaml_node(
         "LDR15": "ouster_os",
         "LDR20": "velodyne",
         "CAM01": "orbbec_astra",
+        "camera_box": "camera_box",
         "CAM02": "intel_realsense_d435",
         "CAM03": "stereolabs_zed",
         "CAM04": "stereolabs_zed",

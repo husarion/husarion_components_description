@@ -51,7 +51,7 @@ components_types_with_names = {
     "LDR18": ["ouster_os2_128", "os_lidar", "os_lidar", "lidar", ""],
     "LDR20": ["velodyne_puck", "velodyne", "velodyne", "lidar", ""],
     "CAM01": ["orbbec_astra", "link", "link", "camera_color", "camera"],
-    "camera_box": ["front_camera", "link", "", "", "camera"],
+    "camera_box": ["front_camera", "link", "link", "color", "camera"],
     "CAM03": ["zed2", "camera_center", "camera_center", "camera_color", "zed"],
     "CAM04": ["zed2i", "camera_center", "camera_center", "camera_color", "zed"],
     "CAM05": ["zedm", "camera_center", "camera_center", "camera_color", "zed"],
@@ -487,9 +487,7 @@ def test_oak_d_pro_poe_frames(tmpdir_factory):
     # datasheet's 111 x 40 x 31.3 mm.
     config_path = tmpdir_factory.mktemp("oak_d_pro_poe").join("components.yaml")
     utils = ComponentsYamlParseUtils(str(config_path))
-    utils.save_yaml(
-        {"components": [utils.create_component("CAM12", "", xyz="0.1 0.0 0.05")]}
-    )
+    utils.save_yaml({"components": [utils.create_component("CAM12", "", xyz="0.1 0.0 0.05")]})
     assert utils.does_urdf_parse()
     urdf = utils._urdf
 
@@ -513,3 +511,69 @@ def test_oak_d_pro_poe_frames(tmpdir_factory):
             break
     else:
         raise AssertionError("no oak_model_collision link")
+
+
+def _sensor(urdf, sensor_name):
+    for sensor in urdf.getElementsByTagName("sensor"):
+        if sensor.getAttribute("name") == sensor_name:
+            return sensor
+    raise AssertionError(f"no sensor {sensor_name}")
+
+
+def _text(element, tag):
+    return element.getElementsByTagName(tag)[0].firstChild.data
+
+
+def test_camera_box_gz_sensor_defaults(tmpdir_factory):
+    # Same topics and frame as usb_cam / v4l2_camera, so sim and HW need the same config.
+    urdf = _render_camera_box(
+        tmpdir_factory,
+        "camera_box_gz_default",
+        [{"type": "camera_box", "parent_link": "cover_link"}],
+    )
+    sensor = _sensor(urdf, "camera_color")
+    assert sensor.getAttribute("type") == "camera"
+    assert sensor.parentNode.getAttribute("reference") == "camera_link"
+    assert _text(sensor, "topic") == "camera/image_raw"
+    assert _text(sensor, "gz_frame_id") == "camera_optical_frame"
+    assert float(_text(sensor, "update_rate")) == 30.0
+    assert int(_text(sensor, "width")) == 640 and int(_text(sensor, "height")) == 480
+    assert abs(float(_text(sensor, "horizontal_fov")) - math.radians(60.0)) < 1e-6
+
+
+def test_camera_box_gz_sensor_fields(tmpdir_factory):
+    urdf = _render_camera_box(
+        tmpdir_factory,
+        "camera_box_gz_fields",
+        [
+            {
+                "type": "camera_box",
+                "name": "rear_camera",
+                "parent_link": "cover_link",
+                "resolution": "1280 720",
+                "fps": 15,
+                "fov": 90,
+            }
+        ],
+    )
+    sensor = _sensor(urdf, "rear_camera_color")
+    assert _text(sensor, "topic") == "rear_camera/image_raw"
+    assert float(_text(sensor, "update_rate")) == 15.0
+    assert int(_text(sensor, "width")) == 1280 and int(_text(sensor, "height")) == 720
+    assert abs(float(_text(sensor, "horizontal_fov")) - math.radians(90.0)) < 1e-6
+
+
+def test_camera_box_gz_sensor_namespace(tmpdir_factory):
+    fixture = tmpdir_factory.mktemp("camera_box_gz_ns").join("robot.urdf.xacro")
+    with open(str(fixture), mode="w", encoding="utf-8") as file:
+        file.write(
+            '<robot name="r" xmlns:xacro="http://wiki.ros.org/xacro">'
+            '<link name="cover_link"/>'
+            '<xacro:include filename="$(find husarion_components_description)'
+            '/urdf/camera_box.urdf.xacro"/>'
+            '<xacro:camera_box parent_link="cover_link" robot_namespace="robot"/>'
+            "</robot>"
+        )
+    sensor = _sensor(xacro.process_file(str(fixture)), "robot/camera_color")
+    assert _text(sensor, "topic") == "robot/camera/image_raw"
+    assert _text(sensor, "gz_frame_id") == "robot/camera_optical_frame"

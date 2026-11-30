@@ -25,12 +25,18 @@ limitations under the License.
       xyz: 0.20 0.0 0.05        # the lens centre, metres from parent_link
       rpy: 0.0 0.0 0.0          # 0 0 0 = level, looking forward
       size: 0.03 0.08 0.03      # depth, width, height in metres; optional
+      resolution: 640 480       # simulated image width, height in pixels; optional
+      fps: 30                   # simulated frame rate; optional
+      fov: 60                   # simulated horizontal field of view in degrees; optional
 
   <name>_link is the body frame at the centre of the lens (x out of the lens, y left,
   z up). The box extends back from it, so its front face is at the origin.
   <name>_optical_frame is at the same point, turned as the library's other cameras
   turn theirs (z out of the lens, x right, y down). With the default name the frames
   are camera_link and camera_optical_frame, the frame a camera node stamps by default.
+
+  In Gazebo the camera publishes <name>/image_raw and <name>/camera_info, the topics of
+  usb_cam and v4l2_camera, stamped with <name>_optical_frame.
 -->
 
 <robot xmlns:xacro="http://wiki.ros.org/xacro">
@@ -41,11 +47,17 @@ limitations under the License.
                        robot_namespace:=''
                        component_name:=''
                        use_tf_prefix:=True
-                       size:='0.03 0.08 0.03'">
+                       size:='0.03 0.08 0.03'
+                       resolution:='640 480'
+                       fps:=30
+                       fov:=60">
 
     <xacro:if value="${component_name == ''}">
       <xacro:property name="component_name" value="camera" />
     </xacro:if>
+
+    <xacro:property name="robot_namespace_slash" value="${robot_namespace + '/' if robot_namespace != '' else ''}" />
+    <xacro:property name="tf_prefix" value="${robot_namespace_slash if use_tf_prefix in ['True', True] else ''}" />
 
     <xacro:property name="size_list" value="${[float(v) for v in str(size).split()]}" />
     <xacro:property name="depth" value="${size_list[0]}" />
@@ -93,6 +105,22 @@ limitations under the License.
     </joint>
 
     <link name="${component_name}_optical_frame" />
+
+    <xacro:property name="resolution_list" value="${[int(v) for v in str(resolution).split()]}" />
+
+    <xacro:include filename="$(find husarion_components_description)/urdf/gz_sensor.urdf.xacro"
+      ns="gz_sensor" />
+
+    <!-- A gz camera looks along +x of its reference, so it is mounted on the body frame. -->
+    <xacro:gz_sensor.camera
+      reference="${component_name}_link"
+      name="${robot_namespace_slash}${component_name}_color"
+      topic="${robot_namespace_slash}${component_name}/image_raw"
+      frame_id="${tf_prefix}${component_name}_optical_frame"
+      frequency="${fps}"
+      width="${resolution_list[0]}"
+      height="${resolution_list[1]}"
+      fov="${float(fov)/180.0*pi}" />
 
   </xacro:macro>
 </robot>

@@ -73,7 +73,7 @@ components:
 | `rpy`         | no       | rotation from `parent_link` `[rad]`, default `0.0 0.0 0.0`                           |
 
 Some types accept extra fields (e.g. `RCK` takes `elements`, `custom` takes `package`/`file`,
-`camera_box` takes `size`).
+`camera_box` takes `size`, `resolution`, `fps`, `fov`).
 
 ## Available components
 
@@ -123,7 +123,10 @@ place the centre of the lens; `rpy: 0.0 0.0 0.0` looks forward and is level. The
 extends back from the lens. `size` is the depth, width and height in metres, default
 `0.03 0.08 0.03`. The frames are `<name>_link` (x out of the lens) and
 `<name>_optical_frame` (z out of the lens); the default name is `camera`, so a camera
-node that stamps `camera_optical_frame` needs no change.
+node that stamps `camera_optical_frame` needs no change. In Gazebo it publishes
+`<name>/image_raw` and `<name>/camera_info` (the usb_cam / v4l2_camera topics), stamped
+`<name>_optical_frame`. `resolution` (width and height in pixels, default `640 480`), `fps`
+(default `30`) and `fov` (horizontal, in degrees, default `60`) set the simulated image.
 
 ```yaml
   - type: camera_box
@@ -131,6 +134,9 @@ node that stamps `camera_optical_frame` needs no change.
     xyz: 0.20 0.0 0.05
     rpy: 0.0 0.0 0.0
     size: 0.03 0.08 0.03
+    resolution: 640 480
+    fps: 30
+    fov: 60
 ```
 
 ### Lidars
