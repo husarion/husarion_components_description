@@ -113,12 +113,13 @@ limitations under the License.
 
     <link name="${component_name_underscore}color_optical_frame" />
 
-    <!-- GAZEBO -->
+    <!-- GAZEBO. A gz camera looks along +x of its reference, so each sensor is mounted on its
+         body frame and stamps the optical frame. -->
     <!-- https://github.com/orbbec/OrbbecSDK_ROS2#all-available-topics -->
     <xacro:include filename="$(find husarion_components_description)/urdf/gz_sensor.urdf.xacro" ns="gz_sensor" />
 
     <xacro:gz_sensor.camera
-      reference="${component_name_underscore}link"
+      reference="${component_name_underscore}color_frame"
       name="${robot_namespace_slash}${component_name_underscore}camera_color"
       topic="${robot_namespace_slash}${component_name_slash}color/image_raw"
       frame_id="${tf_prefix}${component_name_underscore}color_optical_frame"
@@ -128,7 +129,7 @@ limitations under the License.
       fov="${60.0/180.0*pi}" />
 
     <xacro:gz_sensor.depth_camera
-      reference="${component_name_underscore}link"
+      reference="${component_name_underscore}depth_frame"
       name="${robot_namespace_slash}${component_name_underscore}camera_depth"
       topic="${robot_namespace_slash}${component_name_slash}depth/image_raw"
       frame_id="${tf_prefix}${component_name_underscore}depth_optical_frame"

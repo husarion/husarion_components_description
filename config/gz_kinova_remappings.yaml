@@ -1,24 +1,30 @@
 ---
-  - topic_name: <robot_namespace><component_name>/wrist_mounted_camera/camera_info
+# Topics of kinova_vision (Kinovarobotics/ros2_kortex_vision) under the component's name.
+# The gz rgbd camera renders depth from the color camera, so both share its camera_info.
+  - ros_topic_name: <robot_namespace><component_name>/color/camera_info
+    gz_topic_name: <robot_namespace><component_name>/wrist_mounted_camera/camera_info
     ros_type_name: sensor_msgs/msg/CameraInfo
     gz_type_name: gz.msgs.CameraInfo
     lazy: true
     direction: GZ_TO_ROS
 
-  - topic_name: <robot_namespace><component_name>/wrist_mounted_camera/image
+  - ros_topic_name: <robot_namespace><component_name>/color/image_raw
+    gz_topic_name: <robot_namespace><component_name>/wrist_mounted_camera/image
     ros_type_name: sensor_msgs/msg/Image
     gz_type_name: gz.msgs.Image
     lazy: true
     direction: GZ_TO_ROS
 
-  - topic_name: <robot_namespace><component_name>/wrist_mounted_camera/depth_image
-    ros_type_name: sensor_msgs/msg/Image
-    gz_type_name: gz.msgs.Image
+  - ros_topic_name: <robot_namespace><component_name>/depth/camera_info
+    gz_topic_name: <robot_namespace><component_name>/wrist_mounted_camera/camera_info
+    ros_type_name: sensor_msgs/msg/CameraInfo
+    gz_type_name: gz.msgs.CameraInfo
     lazy: true
     direction: GZ_TO_ROS
 
-  - ros_topic_name: <robot_namespace><component_name>/wrist_mounted_camera/points
-    ros_type_name: sensor_msgs/msg/PointCloud2
-    gz_type_name: gz.msgs.PointCloudPacked
+  - ros_topic_name: <robot_namespace><component_name>/depth/image_raw
+    gz_topic_name: <robot_namespace><component_name>/wrist_mounted_camera/depth_image
+    ros_type_name: sensor_msgs/msg/Image
+    gz_type_name: gz.msgs.Image
     lazy: true
     direction: GZ_TO_ROS

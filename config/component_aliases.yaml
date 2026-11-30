@@ -1,0 +1,59 @@
+---
+# Every type alias and SKU code mapped to its canonical component name.
+# Read by urdf/components.urdf.xacro and launch/gz_components.launch.py, so a type
+# resolves the same way in the URDF and in the Gazebo bridges. Canonical names pass
+# through unchanged and need no entry.
+aliases:
+  DEV01: cover_access_panel
+  DEV02: carrying_handles
+  DEV03: mounting_plate
+  wooden_plate: mounting_plate
+  DEV04H: frame_370
+  DEV04L: frame_170
+  DEV05: pillar_350
+  DEV06: basket_railings
+  DEV07: gate_small
+  gate_475: gate_small
+  DEV07T: gate_small_rotated
+  gate_350_rotated: gate_small_rotated
+  DEV09: gate_large
+  RCK: rack
+  ANT02: teltonika
+  WCH01: wibotic_receiver
+  wibotic: wibotic_receiver
+  CAM01: orbbec_astra
+  astra: orbbec_astra
+  CAM02: realsense_d435
+  realsense: realsense_d435
+  CAM03: zed_2
+  CAM04: zed_2i
+  CAM05: zed_m
+  CAM06: zed_x
+  CAM11: oak_d_pro
+  oak: oak_d_pro
+  luxonis_oak_d_pro: oak_d_pro
+  CAM12: oak_d_pro_poe
+  luxonis_oak_d_pro_poe: oak_d_pro_poe
+  LDR01: rplidar_s1
+  LDR02: rplidar_s2
+  LDR03: rplidar_a2m12
+  LDR04: rplidar_a3
+  LDR06: rplidar_s3
+  LDR10: ouster_os0_32
+  LDR11: ouster_os0_64
+  LDR12: ouster_os0_128
+  LDR13: ouster_os1_32
+  LDR14: ouster_os1_64
+  LDR15: ouster_os1_128
+  LDR16: ouster_os2_32
+  LDR17: ouster_os2_64
+  LDR18: ouster_os2_128
+  LDR20: velodyne_puck
+  LDR22: velodyne_alpha_prime
+  MAN01: ur3e
+  MAN02: ur5e
+  MAN04: kinova_gen3_6dof
+  MAN05: kinova_gen3_6dof_vision
+  MAN06: kinova_gen3_7dof
+  MAN07: kinova_gen3_7dof_vision
+  GRP02: robotiq_2f_85

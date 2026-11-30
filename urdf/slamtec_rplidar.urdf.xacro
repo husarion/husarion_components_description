@@ -278,7 +278,7 @@ limitations under the License.
     <link name="${component_name_underscore}laser" />
 
     <gazebo reference="${component_name_underscore}laser">
-      <sensor type="gpu_lidar" name="${robot_namespace_slash}${component_name_underscore}lidar">
+      <sensor type="gpu_lidar" name="${robot_namespace_slash}${component_name_underscore}rplidar">
         <always_on>false</always_on>
         <update_rate>10</update_rate>
         <visualize>false</visualize>
