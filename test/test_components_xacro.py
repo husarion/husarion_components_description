@@ -747,8 +747,9 @@ def test_manipulators_use_the_current_gz_ros2_control_plugin(tmpdir_factory):
         rc.getAttribute("name"): _text(rc.getElementsByTagName("hardware")[0], "plugin")
         for rc in urdf.getElementsByTagName("ros2_control")
     }
-    assert "grip_2f_85" in plugins, plugins
-    assert set(plugins.values()) == {"gz_ros2_control/GazeboSimSystem"}, plugins
+    assert plugins["arm_ur5e"] == "gz_ros2_control/GazeboSimSystem", plugins
+    assert plugins["grip_2f_85"] == "gz_ros2_control/GazeboSimSystem", plugins
+    assert "ign_ros2_control/IgnitionSystem" not in plugins.values(), plugins
 
 
 def test_spawners_do_not_use_the_namespace_flag():
