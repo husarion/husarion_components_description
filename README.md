@@ -19,6 +19,9 @@ rosdep install -i --from-path src --rosdistro $ROS_DISTRO -y
 colcon build
 ```
 
+Builds on ROS 2 Humble, Jazzy and Lyrical. On Lyrical there is no `kortex_description`
+release yet, so the Kinova manipulators work only if you build it from source.
+
 ## Adding components
 
 ```yaml

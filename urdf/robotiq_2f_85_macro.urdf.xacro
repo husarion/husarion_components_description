@@ -24,7 +24,7 @@ Modified from https://github.com/Kinovarobotics/ros2_kortex/blob/jazzy/kortex_de
 
     <!-- Hardware talks directly to the gripper so we don't need ros2_control unless we are simulating -->
     <xacro:property name="include_ros2_control" value="false"/>
-    <xacro:if value="${sim_gazebo or sim_isaac or use_fake_hardware or not use_internal_bus_gripper_comm}">
+    <xacro:if value="${not sim_gazebo and (sim_isaac or use_fake_hardware or not use_internal_bus_gripper_comm)}">
       <xacro:property name="include_ros2_control" value="true"/>
     </xacro:if>
 
@@ -36,9 +36,13 @@ Modified from https://github.com/Kinovarobotics/ros2_kortex/blob/jazzy/kortex_de
         com_port="${com_port}"
         use_fake_hardware="${use_fake_hardware}"
         fake_sensor_commands="${fake_sensor_commands}"
-        sim_ignition="${sim_gazebo}"
         sim_isaac="${sim_isaac}">
         <origin xyz="0 0 0" rpy="0 0 0" />
     </xacro:robotiq_gripper>
+
+    <xacro:if value="${sim_gazebo}">
+      <xacro:include filename="$(find husarion_components_description)/urdf/robotiq_gz_ros2_control.urdf.xacro" />
+      <xacro:robotiq_gz_ros2_control name="${prefix}RobotiqGripperHardwareInterface" prefix="${prefix}" />
+    </xacro:if>
   </xacro:macro>
 </robot>

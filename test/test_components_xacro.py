@@ -731,6 +731,36 @@ def test_lidars_without_names_do_not_clash(tmpdir_factory):
     assert len(names) == 3 and len(set(names)) == 3, names
 
 
+def test_manipulators_use_the_current_gz_ros2_control_plugin(tmpdir_factory):
+    # gz_ros2_control dropped the ign_ros2_control/IgnitionSystem alias after Jazzy.
+    entries = [
+        {"type": "ur5e", "name": "arm", "parent_link": "cover_link"},
+        {"type": "robotiq_2f_85", "name": "grip", "parent_link": "arm_tool0"},
+    ]
+    try:
+        get_package_share_directory("kortex_description")
+        entries.append({"type": "kinova_gen3_6dof", "name": "kv", "parent_link": "cover_link"})
+    except LookupError:
+        pass
+    urdf = _render_sim(tmpdir_factory, "ros2_control_plugins", entries)
+    plugins = {
+        rc.getAttribute("name"): _text(rc.getElementsByTagName("hardware")[0], "plugin")
+        for rc in urdf.getElementsByTagName("ros2_control")
+    }
+    assert "grip_2f_85" in plugins, plugins
+    assert set(plugins.values()) == {"gz_ros2_control/GazeboSimSystem"}, plugins
+
+
+def test_spawners_do_not_use_the_namespace_flag():
+    # spawner --namespace is deprecated in Jazzy and removed in Lyrical.
+    launch_dir = os.path.join(
+        get_package_share_directory("husarion_components_description"), "launch"
+    )
+    for name in os.listdir(launch_dir):
+        with open(os.path.join(launch_dir, name), encoding="utf-8") as file:
+            assert '"--namespace"' not in file.read(), name
+
+
 def _gz_components_module():
     import importlib.util
 
