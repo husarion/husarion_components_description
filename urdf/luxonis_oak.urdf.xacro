@@ -84,7 +84,12 @@ limitations under the License.
       </xacro:property>
     </xacro:if>
 
-    <xacro:if value="${model == 'OAK-D-S2-POE'}">
+    <!-- OAK-D-PRO-POE (CAM12) shares the OAK-D-S2-POE enclosure (board NG9097, 111 x 40 x 31.3 mm,
+      https://github.com/luxonis/depthai-hardware/blob/master/NG9097_OAK-D-Pro-PoE/Datasheet/NG9097_OAK-D-Pro-PoE_Datasheet.pdf)
+      and the depthai_descriptions OAK-D-S2-POE frames - RGB camera at <name>_link, stereo
+      cameras at y +-37.5 mm. The projector window is not drawn, and there is no IMU frame
+      because Luxonis publishes no IMU position for it. -->
+    <xacro:if value="${model in ['OAK-D-S2-POE', 'OAK-D-PRO-POE']}">
       <xacro:property name="mesh" value="luxonis_oak_d_s2_poe" />
       <xacro:property name="has_stereo" value="${True}" />
       <xacro:property name="left_y" value="0.0375" />

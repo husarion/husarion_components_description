@@ -571,6 +571,8 @@ def test_oak_frames_match_depthai_descriptions(tmpdir_factory):
         # type: (depthai_descriptions model, ignored frames, overridden translations)
         "oak_d_pro": ("OAK-D-PRO", (), {}),
         "oak_d_s2_poe": ("OAK-D-S2-POE", (), {}),
+        # OAK-D Pro PoE has the S2 PoE enclosure and frames (board NG9097)
+        "oak_d_pro_poe": ("OAK-D-S2-POE", (), {}),
         # depthai_descriptions 2.13 places every stereo pair at +-37.5 mm, but on the
         # CM4 PoE the stereo cameras are 90 mm apart with the RGB camera 13 mm from the
         # right one (luxonis/depthai-boards OAK-D-CM4-POE.json).
