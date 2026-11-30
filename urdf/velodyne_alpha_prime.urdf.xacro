@@ -83,7 +83,7 @@ limitations under the License.
     <gazebo reference="${component_name_underscore}velodyne">
       <!-- gpu_lidar has to be set, CPU lidar doesn't work in ignition -
       https://github.com/gazebosim/gz-sensors/issues/26 -->
-      <sensor type="gpu_lidar" name="${robot_namespace_slash}${component_name_underscore}lidar">
+      <sensor type="gpu_lidar" name="${robot_namespace_slash}${component_name_underscore}velodyne">
         <visualize>false</visualize>
         <update_rate>10.0</update_rate>
 

@@ -90,28 +90,33 @@ limitations under the License.
     <xacro:include filename="$(find husarion_components_description)/urdf/gz_sensor.urdf.xacro"
       ns="gz_sensor" />
 
+    <!-- Topics and frames of depthai_ros_driver, whose depth is aligned to RGB by default.
+         A gz camera looks along +x of its reference, so it is mounted on the RGB body frame
+         and stamps the optical frame. -->
     <xacro:gz_sensor.camera
-      reference="${component_name_underscore_nonempty}link"
+      reference="${component_name_underscore_nonempty}rgb_camera_frame"
       name="${robot_namespace_slash}${component_name_underscore}color"
-      topic="${robot_namespace_slash}${component_name_slash}rgb/color"
-      frame_id="${tf_prefix}${component_name_underscore}rgb_camera_frame"
+      topic="${robot_namespace_slash}${component_name_slash}rgb/image_raw"
+      frame_id="${tf_prefix}${component_name_underscore_nonempty}rgb_camera_optical_frame"
       frequency="30"
       width="1280"
       height="720"
       fov="${60.0/180.0*pi}" />
 
-    <xacro:gz_sensor.depth_camera
-      reference="${component_name_underscore_nonempty}link"
-      name="${robot_namespace_slash}${component_name_underscore}depth"
-      topic="${robot_namespace_slash}${component_name_slash}stereo/depth"
-      frame_id="${tf_prefix}${component_name_underscore}rgb_camera_frame"
-      frequency="30"
-      width="1280"
-      height="720"
-      fov="${60.0/180.0*pi}"
-      min_dist="1.0"
-      max_dist="12.0"
-      stddev_error="0.2" />
+    <xacro:unless value="${model in ['OAK-1']}">
+      <xacro:gz_sensor.depth_camera
+        reference="${component_name_underscore_nonempty}rgb_camera_frame"
+        name="${robot_namespace_slash}${component_name_underscore}depth"
+        topic="${robot_namespace_slash}${component_name_slash}stereo/image_raw"
+        frame_id="${tf_prefix}${component_name_underscore_nonempty}rgb_camera_optical_frame"
+        frequency="30"
+        width="1280"
+        height="720"
+        fov="${60.0/180.0*pi}"
+        min_dist="1.0"
+        max_dist="12.0"
+        stddev_error="0.2" />
+    </xacro:unless>
 
   </xacro:macro>
 </robot>

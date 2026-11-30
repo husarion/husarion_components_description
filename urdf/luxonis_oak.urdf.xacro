@@ -226,11 +226,14 @@ limitations under the License.
     <xacro:include filename="$(find husarion_components_description)/urdf/gz_sensor.urdf.xacro"
       ns="gz_sensor" />
 
+    <!-- Topics and frames of depthai_ros_driver, whose depth is aligned to RGB by default.
+         A gz camera looks along +x of its reference, so it is mounted on the RGB body frame
+         and stamps the optical frame. -->
     <xacro:gz_sensor.camera
-      reference="${base_frame}"
+      reference="${component_name}_rgb_camera_frame"
       name="${robot_namespace_slash}${component_name_underscore}color"
-      topic="${robot_namespace_slash}${component_name_slash}rgb/color"
-      frame_id="${tf_prefix}${component_name_underscore}rgb_camera_frame"
+      topic="${robot_namespace_slash}${component_name_slash}rgb/image_raw"
+      frame_id="${tf_prefix}${component_name}_rgb_camera_optical_frame"
       frequency="30"
       width="1280"
       height="720"
@@ -238,10 +241,10 @@ limitations under the License.
 
     <xacro:if value="${has_stereo}">
       <xacro:gz_sensor.depth_camera
-        reference="${base_frame}"
+        reference="${component_name}_rgb_camera_frame"
         name="${robot_namespace_slash}${component_name_underscore}depth"
-        topic="${robot_namespace_slash}${component_name_slash}stereo/depth"
-        frame_id="${tf_prefix}${component_name_underscore}rgb_camera_frame"
+        topic="${robot_namespace_slash}${component_name_slash}stereo/image_raw"
+        frame_id="${tf_prefix}${component_name}_rgb_camera_optical_frame"
         frequency="30"
         width="1280"
         height="720"

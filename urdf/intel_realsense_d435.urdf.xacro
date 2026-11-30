@@ -176,7 +176,7 @@ limitations under the License.
       should be more accurate for D435 - different frames and fovs can be set -->
     <!-- https://github.com/IntelRealSense/realsense-ros#published-topics -->
     <xacro:gz_sensor.camera
-      reference="${component_name_underscore}link"
+      reference="${component_name_underscore}color_frame"
       name="${robot_namespace_slash}${component_name_underscore}intel_realsense_d435_color"
       topic="${robot_namespace_slash}${component_name_slash}color/image_raw"
       frame_id="${tf_prefix}${component_name_underscore}color_optical_frame"
@@ -186,7 +186,7 @@ limitations under the License.
       fov="${69.0/180.0*pi}" />
 
     <xacro:gz_sensor.depth_camera
-      reference="${component_name_underscore}link"
+      reference="${component_name_underscore}depth_frame"
       name="${robot_namespace_slash}${component_name_underscore}intel_realsense_d435_depth"
       topic="${robot_namespace_slash}${component_name_slash}depth/image_rect_raw"
       frame_id="${tf_prefix}${component_name_underscore}depth_optical_frame"

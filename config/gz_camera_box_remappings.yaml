@@ -1,0 +1,13 @@
+---
+# Topics of usb_cam / v4l2_camera; gz publishes camera_info next to the image topic.
+  - topic_name: <robot_namespace><component_name>/camera_info
+    ros_type_name: sensor_msgs/msg/CameraInfo
+    gz_type_name: gz.msgs.CameraInfo
+    lazy: true
+    direction: GZ_TO_ROS
+
+  - topic_name: <robot_namespace><component_name>/image_raw
+    ros_type_name: sensor_msgs/msg/Image
+    gz_type_name: gz.msgs.Image
+    lazy: true
+    direction: GZ_TO_ROS

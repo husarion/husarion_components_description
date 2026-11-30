@@ -39,6 +39,11 @@ limitations under the License.
     <xacro:property name="component_name_underscore_nonempty" value="${component_name_underscore if component_name_underscore != '' else 'ouster_'}" />
     <!-- ^ in case no name is provided, generate "..._link" instead of just "link" -->
 
+    <!-- Lidar origin above the sensor base (Ouster's lidar_to_sensor_transform z): 36.180 mm on
+         OS0/OS1, 78.296 mm on OS2 (Rev7 datasheet drawing, OS-2-128 metadata; older OS2 units,
+         e.g. the OS-2-32-U0 metadata, give 74.296 mm), 47.824 mm on OSDome. Units differ by a few
+         mm, so check the unit's own lidar_intrinsics.
+         ouster_link is Ouster's sensor frame - x points away from the connector. -->
     <!-- Defaults (OS0/OS1 geometry), overridden per model below where needed -->
     <xacro:property name="mesh_ext" value=".dae" />
     <xacro:property name="visual_rpy" value="0.0 0.0 0.0" />
@@ -121,7 +126,7 @@ limitations under the License.
       <xacro:property name="mesh" value="ouster_os2" scope="parent"/>
       <xacro:property name="precision" value="0.02" scope="parent"/>
       <xacro:property name="mesh_ext" value=".glb" />
-      <xacro:property name="visual_rpy" value="${pi/2} 0.0 0.0" />
+      <xacro:property name="visual_rpy" value="${pi/2} 0.0 ${pi}" />
       <xacro:property name="lidar_z" value="0.078296" />
       <xacro:property name="collision">
         <origin xyz="0.0 0.0 0.05145" rpy="0.0 0.0 0.0" />
@@ -148,7 +153,7 @@ limitations under the License.
       <xacro:property name="mesh" value="ouster_os2" scope="parent"/>
       <xacro:property name="precision" value="0.02" scope="parent"/>
       <xacro:property name="mesh_ext" value=".glb" />
-      <xacro:property name="visual_rpy" value="${pi/2} 0.0 0.0" />
+      <xacro:property name="visual_rpy" value="${pi/2} 0.0 ${pi}" />
       <xacro:property name="lidar_z" value="0.078296" />
       <xacro:property name="collision">
         <origin xyz="0.0 0.0 0.05145" rpy="0.0 0.0 0.0" />
@@ -175,7 +180,7 @@ limitations under the License.
       <xacro:property name="mesh" value="ouster_os2" scope="parent"/>
       <xacro:property name="precision" value="0.02" scope="parent"/>
       <xacro:property name="mesh_ext" value=".glb" />
-      <xacro:property name="visual_rpy" value="${pi/2} 0.0 0.0" />
+      <xacro:property name="visual_rpy" value="${pi/2} 0.0 ${pi}" />
       <xacro:property name="lidar_z" value="0.078296" />
       <xacro:property name="collision">
         <origin xyz="0.0 0.0 0.05145" rpy="0.0 0.0 0.0" />
@@ -203,7 +208,7 @@ limitations under the License.
       <xacro:property name="mesh" value="ouster_osdome" scope="parent"/>
       <xacro:property name="precision" value="0.01" scope="parent"/>
       <xacro:property name="mesh_ext" value=".glb" />
-      <xacro:property name="visual_rpy" value="${pi/2} 0.0 ${pi}" />
+      <xacro:property name="visual_rpy" value="${pi/2} 0.0 0.0" />
       <xacro:property name="lidar_z" value="0.047824" />
       <xacro:property name="vfov_center" value="${radians(45.0)}" />
       <xacro:property name="collision">
@@ -232,7 +237,7 @@ limitations under the License.
       <xacro:property name="mesh" value="ouster_osdome" scope="parent"/>
       <xacro:property name="precision" value="0.01" scope="parent"/>
       <xacro:property name="mesh_ext" value=".glb" />
-      <xacro:property name="visual_rpy" value="${pi/2} 0.0 ${pi}" />
+      <xacro:property name="visual_rpy" value="${pi/2} 0.0 0.0" />
       <xacro:property name="lidar_z" value="0.047824" />
       <xacro:property name="vfov_center" value="${radians(45.0)}" />
       <xacro:property name="collision">
@@ -275,7 +280,10 @@ limitations under the License.
     </link>
 
     <joint name="${component_name_underscore_nonempty}to_${component_name_underscore}os_lidar_joint" type="fixed">
-      <origin xyz="0.0 0.0 ${lidar_z}" rpy="0.0 0.0 0.0" />
+      <!-- Ouster's lidar frame is turned 180 deg about z from the sensor frame (the sensor's own
+           lidar_to_sensor_transform; the connector is on the sensor frame's -x). The driver
+           stamps the cloud in os_lidar, so without the turn every point lands mirrored. -->
+      <origin xyz="0.0 0.0 ${lidar_z}" rpy="0.0 0.0 ${pi}" />
       <parent link="${component_name_underscore_nonempty}link" />
       <child link="${component_name_underscore}os_lidar" />
     </joint>
@@ -285,7 +293,7 @@ limitations under the License.
     <gazebo reference="${component_name_underscore}os_lidar">
       <!-- gpu_lidar has to be set, CPU lidar doesn't work in ignition -
       https://github.com/gazebosim/gz-sensors/issues/26 -->
-      <sensor type="gpu_lidar" name="${robot_namespace_slash}${component_name_underscore}lidar">
+      <sensor type="gpu_lidar" name="${robot_namespace_slash}${component_name_underscore}ouster">
         <visualize>false</visualize>
         <ray>
           <scan>

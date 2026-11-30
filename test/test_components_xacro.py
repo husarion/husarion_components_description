@@ -1,4 +1,4 @@
-# Copyright 2024 Husarion sp. z o.o.
+# Copyright 2024 Husarion S.A.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,7 +13,6 @@
 # limitations under the License.
 
 
-import importlib.util
 import math
 import os
 import re
@@ -21,6 +20,7 @@ import xml
 import xml.dom
 import xml.dom.minidom
 
+import pytest
 import xacro
 import yaml
 from ament_index_python.packages import get_package_share_directory
@@ -40,38 +40,34 @@ components_types_with_names = {
     "DEV07": ["", "dev07_link", "", "", ""],
     "DEV07T": ["", "dev07t_link", "", "", ""],
     "DEV09": ["", "dev09_link", "", "", ""],
-    "LDR01": ["slamtec_rplidar_s1", "laser", "laser", "lidar", ""],
-    "LDR06": ["slamtec_rplidar_s3", "laser", "laser", "lidar", ""],
-    "LDR10": ["ouster_os0_32", "os_lidar", "os_lidar", "lidar", ""],
-    "LDR11": ["ouster_os0_64", "os_lidar", "os_lidar", "lidar", ""],
-    "LDR12": ["ouster_os0_128", "os_lidar", "os_lidar", "lidar", ""],
-    "LDR13": ["ouster_os1_32", "os_lidar", "os_lidar", "lidar", ""],
-    "LDR14": ["ouster_os1_64", "os_lidar", "os_lidar", "lidar", ""],
-    "LDR15": ["ouster_os1_128", "os_lidar", "os_lidar", "lidar", ""],
-    "LDR16": ["ouster_os2_32", "os_lidar", "os_lidar", "lidar", ""],
-    "LDR17": ["ouster_os2_64", "os_lidar", "os_lidar", "lidar", ""],
-    "LDR18": ["ouster_os2_128", "os_lidar", "os_lidar", "lidar", ""],
-    "LDR40": ["ouster_osdome_64", "os_lidar", "os_lidar", "lidar", ""],
-    "LDR41": ["ouster_osdome_128", "os_lidar", "os_lidar", "lidar", ""],
-    "LDR20": ["velodyne_puck", "velodyne", "velodyne", "lidar", ""],
-    "LDR22": ["velodyne_alpha_prime", "velodyne", "velodyne", "lidar", ""],
-    "LDR50": ["livox_mid360", "livox_frame", "livox_frame", "lidar", ""],
-    "CAM01": ["orbbec_astra", "link", "link", "camera_color", "camera"],
-    "CAM03": ["zed2", "camera_center", "camera_center", "camera_color", "zed"],
-    "CAM04": ["zed2i", "camera_center", "camera_center", "camera_color", "zed"],
-    "CAM05": ["zedm", "camera_center", "camera_center", "camera_color", "zed"],
-    "CAM06": ["zedx", "camera_center", "camera_center", "camera_color", "zed"],
-    "CAM07": [
-        "realsense_d555",
-        "link",
-        "link",
-        "intel_realsense_d555_color",
-        "camera",
-    ],
-    "CAM08": ["oak_d_cm4_poe", "link", "link", "color", "oak"],
-    "CAM09": ["oak_1_poe", "link", "link", "color", "oak"],
-    "CAM10": ["oak_d_s2_poe", "link", "link", "color", "oak"],
-    "CAM11": ["oak_d_pro", "link", "link", "color", "oak"],
+    "LDR01": ["slamtec_rplidar_s1", "laser", "laser", "rplidar", ""],
+    "LDR06": ["slamtec_rplidar_s3", "laser", "laser", "rplidar", ""],
+    "LDR10": ["ouster_os0_32", "os_lidar", "os_lidar", "ouster", ""],
+    "LDR11": ["ouster_os0_64", "os_lidar", "os_lidar", "ouster", ""],
+    "LDR12": ["ouster_os0_128", "os_lidar", "os_lidar", "ouster", ""],
+    "LDR13": ["ouster_os1_32", "os_lidar", "os_lidar", "ouster", ""],
+    "LDR14": ["ouster_os1_64", "os_lidar", "os_lidar", "ouster", ""],
+    "LDR15": ["ouster_os1_128", "os_lidar", "os_lidar", "ouster", ""],
+    "LDR16": ["ouster_os2_32", "os_lidar", "os_lidar", "ouster", ""],
+    "LDR17": ["ouster_os2_64", "os_lidar", "os_lidar", "ouster", ""],
+    "LDR18": ["ouster_os2_128", "os_lidar", "os_lidar", "ouster", ""],
+    "LDR40": ["ouster_osdome_64", "os_lidar", "os_lidar", "ouster", ""],
+    "LDR41": ["ouster_osdome_128", "os_lidar", "os_lidar", "ouster", ""],
+    "LDR20": ["velodyne_puck", "velodyne", "velodyne", "velodyne", ""],
+    "LDR22": ["velodyne_alpha_prime", "velodyne", "velodyne", "velodyne", ""],
+    "LDR50": ["livox_mid360", "livox_frame", "livox_frame", "livox", ""],
+    "CAM01": ["orbbec_astra", "link", "color_frame", "camera_color", "camera"],
+    "camera_box": ["front_camera", "link", "link", "color", "camera"],
+    "CAM03": ["zed2", "camera_center", "left_camera_frame", "camera_color", "zed"],
+    "CAM04": ["zed2i", "camera_center", "left_camera_frame", "camera_color", "zed"],
+    "CAM05": ["zedm", "camera_center", "left_camera_frame", "camera_color", "zed"],
+    "CAM06": ["zedx", "camera_center", "left_camera_frame", "camera_color", "zed"],
+    "CAM07": ["realsense_d555", "link", "color_frame", "intel_realsense_d555_color", "camera"],
+    "CAM08": ["oak_d_cm4_poe", "link", "rgb_camera_frame", "color", "oak"],
+    "CAM09": ["oak_1_poe", "link", "rgb_camera_frame", "color", "oak"],
+    "CAM10": ["oak_d_s2_poe", "link", "rgb_camera_frame", "color", "oak"],
+    "CAM11": ["oak_d_pro", "link", "rgb_camera_frame", "color", "oak"],
+    "CAM12": ["oak_d_pro_poe", "link", "rgb_camera_frame", "color", "oak"],
     "MAN01": ["ur3e", "base_link", "", "", "ur"],
     "MAN02": ["ur5e", "base_link", "", "", "ur"],
     # "MAN03": ["kinova_lite",               "base_link",    "",         "",""], use_isaac error
@@ -287,58 +283,47 @@ def test_mesh_files_exist(tmpdir_factory):
             assert os.path.isfile(path), f"{type_name}: mesh {uri} does not exist"
 
 
-COMPONENT_TYPES_PATH = os.path.join(husarion_components_description, "config/component_types.yaml")
-GZ_COMPONENTS_LAUNCH_PATH = os.path.join(
-    husarion_components_description, "launch/gz_components.launch.py"
-)
-
-
-def _component_types():
-    with open(COMPONENT_TYPES_PATH, encoding="utf-8") as file:
-        return yaml.safe_load(file)
-
-
-def _gz_components_launch():
-    """gz_components.launch.py imported as a module (its functions start no processes)."""
-    spec = importlib.util.spec_from_file_location(
-        "gz_components_launch", GZ_COMPONENTS_LAUNCH_PATH
-    )
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+def _aliases():
+    path = os.path.join(husarion_components_description, "config/component_aliases.yaml")
+    with open(path, encoding="utf-8") as file:
+        return yaml.safe_load(file)["aliases"]
 
 
 def test_gz_sensor_topics_are_bridged(tmpdir_factory):
-    """Every gz sensor topic of a bridged component is present in its gz bridge config
-    (directly or as the `<topic>/points` point cloud published by gz)."""
-    launch_module = _gz_components_launch()
+    """Every gz sensor topic of a bridged component is present in its gz bridge configs
+    (config/gz_<launch>_remappings.yaml and, for depthai stereo cameras,
+    gz_<launch>_stereo_remappings.yaml), directly or as the `<topic>/points` cloud."""
+    launch_module = _gz_components_module()
     for type_name in components_types_with_names:
-        _, launch_name, _ = launch_module.resolve_gz_bridge(type_name, _component_types())
+        _, launch_name, _ = launch_module.resolve_gz_bridge(type_name, _aliases())
         if launch_name is None:
             continue
-        bridge_config_path = os.path.join(
-            husarion_components_description, f"config/gz_{launch_name}_remappings.yaml"
-        )
-        if not os.path.isfile(bridge_config_path):
+        bridge_config_paths = [
+            os.path.join(husarion_components_description, f"config/gz_{launch_name}{suffix}")
+            for suffix in ("_remappings.yaml", "_stereo_remappings.yaml")
+        ]
+        bridge_config_paths = [path for path in bridge_config_paths if os.path.isfile(path)]
+        if not bridge_config_paths:
             continue
 
-        with open(bridge_config_path, encoding="utf-8") as file:
-            bridge_config = file.read()
-        bridge_config = bridge_config.replace("<robot_namespace>", "").replace(
-            "<component_name>", "/front"
-        )
         bridged_topics = set()
-        for entry in yaml.safe_load(bridge_config):
-            for key in ("topic_name", "gz_topic_name"):
-                if key in entry:
-                    bridged_topics.add(entry[key].lstrip("/"))
+        for bridge_config_path in bridge_config_paths:
+            with open(bridge_config_path, encoding="utf-8") as file:
+                bridge_config = file.read()
+            bridge_config = bridge_config.replace("<robot_namespace>", "").replace(
+                "<component_name>", "/front"
+            )
+            for entry in yaml.safe_load(bridge_config):
+                for key in ("topic_name", "gz_topic_name"):
+                    if key in entry:
+                        bridged_topics.add(entry[key].lstrip("/"))
 
         urdf = _render_single(tmpdir_factory, type_name)
         for sensor in urdf.getElementsByTagName("sensor"):
             topic = sensor.getElementsByTagName("topic")[0].firstChild.data.lstrip("/")
             assert (
                 topic in bridged_topics or topic + "/points" in bridged_topics
-            ), f"{type_name}: gz topic {topic} is not bridged in {bridge_config_path}"
+            ), f"{type_name}: gz topic {topic} is not bridged in {bridge_config_paths}"
 
 
 def _dispatcher_types():
@@ -354,33 +339,34 @@ def _dispatcher_types():
     return types
 
 
-# Rendering Kinova needs kortex_description and is skipped in the other tests as well;
-# the Wibotic station is a world object started by its own launch, not part of the robot URDF.
+# Rendering Kinova needs kortex_description (simulation only, not on Lyrical).
 NOT_RENDERED_TYPES = {
     "kinova_gen3_6dof",
     "kinova_gen3_6dof_vision",
     "kinova_gen3_7dof",
     "kinova_gen3_7dof_vision",
-    "wibotic_station",
 }
 
 
 def test_component_types_match_dispatcher(tmpdir_factory):
-    """config/component_types.yaml and the xacro dispatcher describe the same components."""
-    component_types = _component_types()
-    listed = set(component_types["gz_bridges"]) | set(component_types["known_types"])
+    """component_aliases.yaml, the launch's type lists and the xacro dispatcher describe
+    the same components (the Wibotic station, WCH02, is a world object, not in the URDF)."""
+    launch_module = _gz_components_module()
+    listed = (set(launch_module.GZ_LAUNCH_NAMES) - {"WCH02"}) | set(
+        launch_module.TYPES_WITHOUT_GZ_BRIDGE
+    )
     dispatched = _dispatcher_types()
 
-    assert set(component_types["aliases"].values()) <= listed, (
-        "aliases point to types missing in gz_bridges/known_types: "
-        f"{sorted(set(component_types['aliases'].values()) - listed)}"
+    assert set(_aliases().values()) <= listed, (
+        "aliases point to types unknown to gz_components.launch.py: "
+        f"{sorted(set(_aliases().values()) - listed)}"
     )
     assert dispatched <= listed, (
-        "types handled by components.urdf.xacro missing in config/component_types.yaml: "
+        "types handled by components.urdf.xacro unknown to gz_components.launch.py: "
         f"{sorted(dispatched - listed)}"
     )
     assert listed - NOT_RENDERED_TYPES <= dispatched, (
-        "types in config/component_types.yaml not handled by components.urdf.xacro: "
+        "types in gz_components.launch.py not handled by components.urdf.xacro: "
         f"{sorted(listed - NOT_RENDERED_TYPES - dispatched)}"
     )
 
@@ -392,11 +378,11 @@ def test_component_types_match_dispatcher(tmpdir_factory):
 
 def test_gz_bridge_for_names_and_aliases():
     """Codes, canonical names and short aliases start the same gz bridge."""
-    launch_module = _gz_components_launch()
-    component_types = _component_types()
-    for alias, canonical_name in component_types["aliases"].items():
-        assert launch_module.resolve_gz_bridge(alias, component_types) == (
-            launch_module.resolve_gz_bridge(canonical_name, component_types)
+    launch_module = _gz_components_module()
+    aliases = _aliases()
+    for alias, canonical_name in aliases.items():
+        assert launch_module.resolve_gz_bridge(alias, aliases) == (
+            launch_module.resolve_gz_bridge(canonical_name, aliases)
         ), f"{alias} and {canonical_name} resolve differently"
 
     expected = {
@@ -410,7 +396,7 @@ def test_gz_bridge_for_names_and_aliases():
         "rack": None,
     }
     for type_name, gz_bridge in expected.items():
-        assert launch_module.resolve_gz_bridge(type_name, component_types)[1] == gz_bridge
+        assert launch_module.resolve_gz_bridge(type_name, aliases)[1] == gz_bridge
 
 
 class _WarningLogger:
@@ -423,7 +409,7 @@ class _WarningLogger:
 
 def test_unknown_component_type_warns():
     """An unknown type only logs a warning - the simulation keeps starting."""
-    launch_module = _gz_components_launch()
+    launch_module = _gz_components_module()
     launch_module.logger = _WarningLogger()
     config = {
         "components": [
@@ -722,3 +708,467 @@ def test_custom_component_receives_raw_component_dict(tmpdir_factory):
         },
     )
     assert utils.does_link_exist(utils._urdf, "sensor_hello_link")
+
+
+def _ouster_lidar_joint(tmpdir_factory, type_name):
+    dir = tmpdir_factory.mktemp(type_name)
+    path = str(dir.join("components.yaml"))
+    utils = ComponentsYamlParseUtils(path)
+    utils.save_yaml({"components": [utils.create_component(type_name, "")]})
+    urdf = xacro.process_file(xacro_path, mappings={"components_config_path": path})
+    for joint in urdf.getElementsByTagName("joint"):
+        child = joint.getElementsByTagName("child")[0].getAttribute("link")
+        if child.endswith("os_lidar"):
+            origin = joint.getElementsByTagName("origin")[0]
+            xyz = [float(v) for v in origin.getAttribute("xyz").split()]
+            rpy = [float(v) for v in origin.getAttribute("rpy").split()]
+            return xyz, rpy
+    raise AssertionError(f"no os_lidar joint for {type_name}")
+
+
+def test_ouster_lidar_frame_matches_the_sensor(tmpdir_factory):
+    # Ouster's lidar_to_sensor_transform: a 180 deg turn about z and the lidar origin's height,
+    # 36.180 mm on OS0/OS1, 78.296 mm on OS2 (Rev7 drawing, OS-2-128 metadata; older OS2 units
+    # give 74.296 mm) and 47.824 mm on OSDome. The driver stamps the cloud in os_lidar.
+    for type_name, height in (
+        ("LDR10", 0.03618),
+        ("LDR15", 0.03618),
+        ("LDR17", 0.078296),
+        ("LDR40", 0.047824),
+    ):
+        xyz, rpy = _ouster_lidar_joint(tmpdir_factory, type_name)
+        assert abs(xyz[2] - height) < 1e-6, (type_name, xyz)
+        assert abs(rpy[2] - 3.141592653589793) < 1e-6, (type_name, rpy)
+
+
+def _render_camera_box(tmpdir_factory, folder, entries):
+    config_path = tmpdir_factory.mktemp(folder).join("components.yaml")
+    utils = ComponentsYamlParseUtils(str(config_path))
+    utils.save_yaml({"components": entries})
+    assert utils.does_urdf_parse(), f"camera_box failed to parse: {entries}"
+    return utils._urdf
+
+
+def _joints_to(urdf, child_link):
+    joints = []
+    for joint in urdf.getElementsByTagName("joint"):
+        if joint.getElementsByTagName("child")[0].getAttribute("link") == child_link:
+            joints.append(joint)
+    return joints
+
+
+def _origin(element):
+    origin = element.getElementsByTagName("origin")[0]
+    xyz = [float(v) for v in origin.getAttribute("xyz").split()]
+    rpy = [float(v) for v in origin.getAttribute("rpy").split()]
+    return xyz, rpy
+
+
+def _box_of(urdf, link_name):
+    for link in urdf.getElementsByTagName("link"):
+        if link.getAttribute("name") == link_name:
+            visual = link.getElementsByTagName("visual")[0]
+            size = visual.getElementsByTagName("box")[0].getAttribute("size")
+            return [float(v) for v in size.split()], _origin(visual)[0]
+    raise AssertionError(f"no link {link_name}")
+
+
+def _close(a, b):
+    return all(abs(x - y) < 1e-6 for x, y in zip(a, b)) and len(a) == len(b)
+
+
+def test_camera_box_default_name_gives_the_camera_node_frame(tmpdir_factory):
+    # The camera node stamps camera_optical_frame by default; the default name must give it,
+    # with exactly one parent each, so nothing else may publish it.
+    urdf = _render_camera_box(
+        tmpdir_factory,
+        "camera_box_default",
+        [{"type": "camera_box", "parent_link": "cover_link", "xyz": "0.2 0.0 0.05"}],
+    )
+    body = _joints_to(urdf, "camera_link")
+    optical = _joints_to(urdf, "camera_optical_frame")
+    assert len(body) == 1 and len(optical) == 1
+    assert body[0].getElementsByTagName("parent")[0].getAttribute("link") == "cover_link"
+    assert optical[0].getElementsByTagName("parent")[0].getAttribute("link") == "camera_link"
+    assert body[0].getAttribute("type") == "fixed" and optical[0].getAttribute("type") == "fixed"
+    assert _close(_origin(body[0])[0], [0.2, 0.0, 0.05])
+    assert _close(_origin(body[0])[1], [0.0, 0.0, 0.0])
+
+
+def test_camera_box_named(tmpdir_factory):
+    urdf = _render_camera_box(
+        tmpdir_factory,
+        "camera_box_named",
+        [
+            {"type": "camera_box", "name": "rear_camera", "parent_link": "cover_link"},
+            {"type": "camera_box", "parent_link": "cover_link"},
+        ],
+    )
+    for frame in ("rear_camera_link", "rear_camera_optical_frame", "camera_link"):
+        assert len(_joints_to(urdf, frame)) == 1, frame
+
+
+def test_camera_box_optical_rotation(tmpdir_factory):
+    urdf = _render_camera_box(
+        tmpdir_factory,
+        "camera_box_optical",
+        [{"type": "camera_box", "parent_link": "cover_link", "rpy": "0.1 0.2 0.3"}],
+    )
+    xyz, rpy = _origin(_joints_to(urdf, "camera_optical_frame")[0])
+    assert _close(xyz, [0.0, 0.0, 0.0])
+    assert _close(rpy, [-math.pi / 2, 0.0, -math.pi / 2])
+    assert _close(_origin(_joints_to(urdf, "camera_link")[0])[1], [0.1, 0.2, 0.3])
+
+
+def test_camera_box_size(tmpdir_factory):
+    # The box extends back from the lens: its centre is half the depth behind the origin.
+    urdf = _render_camera_box(
+        tmpdir_factory,
+        "camera_box_size",
+        [{"type": "camera_box", "parent_link": "cover_link", "size": "0.05 0.12 0.04"}],
+    )
+    size, centre = _box_of(urdf, "camera_link")
+    assert _close(size, [0.05, 0.12, 0.04])
+    assert _close(centre, [-0.025, 0.0, 0.0])
+
+
+def test_camera_box_default_size(tmpdir_factory):
+    urdf = _render_camera_box(
+        tmpdir_factory,
+        "camera_box_default_size",
+        [{"type": "camera_box", "parent_link": "cover_link"}],
+    )
+    size, centre = _box_of(urdf, "camera_link")
+    assert _close(size, [0.03, 0.08, 0.03])
+    assert _close(centre, [-0.015, 0.0, 0.0])
+
+
+def test_oak_d_pro_poe_frames(tmpdir_factory):
+    # CAM12 gives the frames depthai stamps, each with one parent: oak_rgb_camera_optical_frame
+    # and the stereo pair 75 mm apart (Luxonis' NG9097 datasheet), plus a collision box of the
+    # datasheet's 111 x 40 x 31.3 mm.
+    config_path = tmpdir_factory.mktemp("oak_d_pro_poe").join("components.yaml")
+    utils = ComponentsYamlParseUtils(str(config_path))
+    utils.save_yaml({"components": [utils.create_component("CAM12", "", xyz="0.1 0.0 0.05")]})
+    assert utils.does_urdf_parse()
+    urdf = utils._urdf
+
+    body = _joints_to(urdf, "oak_link")
+    assert len(body) == 1
+    assert body[0].getElementsByTagName("parent")[0].getAttribute("link") == "cover_link"
+    assert _close(_origin(body[0])[0], [0.1, 0.0, 0.05])
+
+    for side, y in (("rgb", 0.0), ("left", 0.0375), ("right", -0.0375)):
+        frame = _joints_to(urdf, f"oak_{side}_camera_frame")
+        optical = _joints_to(urdf, f"oak_{side}_camera_optical_frame")
+        assert len(frame) == 1 and len(optical) == 1, side
+        assert frame[0].getElementsByTagName("parent")[0].getAttribute("link") == "oak_link"
+        assert _close(_origin(frame[0])[0], [0.0, y, 0.0]), side
+        assert _close(_origin(optical[0])[1], [-math.pi / 2, 0.0, -math.pi / 2]), side
+
+    for link in urdf.getElementsByTagName("link"):
+        if link.getAttribute("name") == "oak_model_collision":
+            size = link.getElementsByTagName("box")[0].getAttribute("size")
+            assert _close([float(v) for v in size.split()], [0.111, 0.040, 0.0313])
+            break
+    else:
+        raise AssertionError("no oak_model_collision link")
+
+
+def _sensor(urdf, sensor_name):
+    for sensor in urdf.getElementsByTagName("sensor"):
+        if sensor.getAttribute("name") == sensor_name:
+            return sensor
+    raise AssertionError(f"no sensor {sensor_name}")
+
+
+def _text(element, tag):
+    return element.getElementsByTagName(tag)[0].firstChild.data
+
+
+def test_camera_box_gz_sensor_defaults(tmpdir_factory):
+    # Same topics and frame as usb_cam / v4l2_camera, so sim and HW need the same config.
+    urdf = _render_camera_box(
+        tmpdir_factory,
+        "camera_box_gz_default",
+        [{"type": "camera_box", "parent_link": "cover_link"}],
+    )
+    sensor = _sensor(urdf, "camera_color")
+    assert sensor.getAttribute("type") == "camera"
+    assert sensor.parentNode.getAttribute("reference") == "camera_link"
+    assert _text(sensor, "topic") == "camera/image_raw"
+    assert _text(sensor, "gz_frame_id") == "camera_optical_frame"
+    assert float(_text(sensor, "update_rate")) == 30.0
+    assert int(_text(sensor, "width")) == 640 and int(_text(sensor, "height")) == 480
+    assert abs(float(_text(sensor, "horizontal_fov")) - math.radians(60.0)) < 1e-6
+
+
+def test_camera_box_gz_sensor_fields(tmpdir_factory):
+    urdf = _render_camera_box(
+        tmpdir_factory,
+        "camera_box_gz_fields",
+        [
+            {
+                "type": "camera_box",
+                "name": "rear_camera",
+                "parent_link": "cover_link",
+                "resolution": "1280 720",
+                "fps": 15,
+                "fov": 90,
+            }
+        ],
+    )
+    sensor = _sensor(urdf, "rear_camera_color")
+    assert _text(sensor, "topic") == "rear_camera/image_raw"
+    assert float(_text(sensor, "update_rate")) == 15.0
+    assert int(_text(sensor, "width")) == 1280 and int(_text(sensor, "height")) == 720
+    assert abs(float(_text(sensor, "horizontal_fov")) - math.radians(90.0)) < 1e-6
+
+
+def test_camera_box_gz_sensor_namespace(tmpdir_factory):
+    fixture = tmpdir_factory.mktemp("camera_box_gz_ns").join("robot.urdf.xacro")
+    with open(str(fixture), mode="w", encoding="utf-8") as file:
+        file.write(
+            '<robot name="r" xmlns:xacro="http://wiki.ros.org/xacro">'
+            '<link name="cover_link"/>'
+            '<xacro:include filename="$(find husarion_components_description)'
+            '/urdf/camera_box.urdf.xacro"/>'
+            '<xacro:camera_box parent_link="cover_link" robot_namespace="robot"/>'
+            "</robot>"
+        )
+    sensor = _sensor(xacro.process_file(str(fixture)), "robot/camera_color")
+    assert _text(sensor, "topic") == "robot/camera/image_raw"
+    assert _text(sensor, "gz_frame_id") == "robot/camera_optical_frame"
+
+
+def _render_sim(tmpdir_factory, folder, entries):
+    # use_sim=True: realsense_d435 has its color/depth frames only with nominal extrinsics.
+    tmp = tmpdir_factory.mktemp(folder)
+    config_path = tmp.join("components.yaml")
+    with open(str(config_path), mode="w", encoding="utf-8") as file:
+        yaml.dump({"components": entries}, file)
+    robot = tmp.join("robot.urdf.xacro")
+    with open(str(robot), mode="w", encoding="utf-8") as file:
+        file.write(
+            '<robot name="r" xmlns:xacro="http://wiki.ros.org/xacro">'
+            '<link name="cover_link"/>'
+            '<xacro:include filename="$(find husarion_components_description)'
+            '/urdf/components.urdf.xacro" ns="c"/>'
+            f'<xacro:c.create_components components_config_path="{config_path}" use_sim="True"/>'
+            "</robot>"
+        )
+    return xacro.process_file(str(robot))
+
+
+def _joint_rotation(joint):
+    r, p, y = _origin(joint)[1]
+    cr, sr, cp, sp, cy, sy = (
+        math.cos(r),
+        math.sin(r),
+        math.cos(p),
+        math.sin(p),
+        math.cos(y),
+        math.sin(y),
+    )
+    rot = [
+        [cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
+        [sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
+        [-sp, cp * sr, cp * cr],
+    ]
+    return rot, _origin(joint)[0]
+
+
+def _transform(urdf, from_link, to_link):
+    """Rotation and translation of to_link in from_link, walking fixed joints either way."""
+    edges = {}
+    for joint in urdf.getElementsByTagName("joint"):
+        if not joint.getElementsByTagName("parent"):
+            continue  # ros2_control <joint> entries
+        parent = joint.getElementsByTagName("parent")[0].getAttribute("link")
+        child = joint.getElementsByTagName("child")[0].getAttribute("link")
+        rot, xyz = _joint_rotation(joint)
+        edges.setdefault(parent, []).append((child, rot, xyz))
+        inv = [[rot[j][i] for j in range(3)] for i in range(3)]
+        edges.setdefault(child, []).append(
+            (parent, inv, [-sum(inv[i][k] * xyz[k] for k in range(3)) for i in range(3)])
+        )
+    identity = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+    stack, seen = [(from_link, identity, [0.0, 0.0, 0.0])], {from_link}
+    while stack:
+        link, rot, xyz = stack.pop()
+        if link == to_link:
+            return rot, xyz
+        for nxt, r, t in edges.get(link, []):
+            if nxt in seen:
+                continue
+            seen.add(nxt)
+            nrot = [
+                [sum(rot[i][k] * r[k][j] for k in range(3)) for j in range(3)] for i in range(3)
+            ]
+            nxyz = [xyz[i] + sum(rot[i][k] * t[k] for k in range(3)) for i in range(3)]
+            stack.append((nxt, nrot, nxyz))
+    raise AssertionError(f"no path {from_link} -> {to_link}")
+
+
+def _assert_cameras_stamp_optical_frame_of_mount(urdf):
+    # A gz camera looks along +x of the link it is mounted on, while ROS images and depth
+    # are read in an optical frame (z forward, x right, y down) at the same point.
+    optical = [[0.0, 0.0, 1.0], [-1.0, 0.0, 0.0], [0.0, -1.0, 0.0]]
+    checked = 0
+    for gazebo in urdf.getElementsByTagName("gazebo"):
+        for sensor in gazebo.getElementsByTagName("sensor"):
+            if "camera" not in sensor.getAttribute("type"):
+                continue
+            mount = gazebo.getAttribute("reference")
+            optical_ids = sensor.getElementsByTagName("optical_frame_id")
+            frame = (
+                optical_ids[0] if optical_ids else sensor.getElementsByTagName("gz_frame_id")[0]
+            )
+            rot, xyz = _transform(urdf, mount, frame.firstChild.data)
+            name = sensor.getAttribute("name")
+            assert all(abs(v) < 1e-6 for v in xyz), (name, xyz)
+            assert all(
+                abs(rot[i][j] - optical[i][j]) < 1e-3 for i in range(3) for j in range(3)
+            ), (name, rot)
+            checked += 1
+    return checked
+
+
+def test_cameras_stamp_the_optical_frame_of_their_mount(tmpdir_factory):
+    urdf = _render_sim(
+        tmpdir_factory,
+        "cameras_optical",
+        [
+            {"type": t, "name": n, "parent_link": "cover_link"}
+            for t, n in [
+                ("orbbec_astra", "astra"),
+                ("realsense_d435", "realsense"),
+                ("zed_m", "zed"),
+                ("oak_d_pro", "oak"),
+                ("oak_d_pro_poe", "oak_poe"),
+                ("oak_1_lite", "oak1"),
+                ("camera_box", "usb"),
+            ]
+        ],
+    )
+    assert _assert_cameras_stamp_optical_frame_of_mount(urdf) == 12
+
+
+def test_kinova_wrist_camera_stamps_the_optical_frame_of_its_mount(tmpdir_factory):
+    # kortex_description is installed only for HUSARION_ROS_BUILD_TYPE=simulation.
+    try:
+        get_package_share_directory("kortex_description")
+    except LookupError:
+        pytest.skip("kortex_description not installed")
+    urdf = _render_sim(
+        tmpdir_factory,
+        "kinova_optical",
+        [{"type": "kinova_gen3_6dof_vision", "name": "kinova", "parent_link": "cover_link"}],
+    )
+    assert _assert_cameras_stamp_optical_frame_of_mount(urdf) == 1
+
+
+def test_oak_1_has_no_depth(tmpdir_factory):
+    urdf = _render_sim(
+        tmpdir_factory, "oak_1", [{"type": "oak_1_lite", "parent_link": "cover_link"}]
+    )
+    types = [s.getAttribute("type") for s in urdf.getElementsByTagName("sensor")]
+    assert types == ["camera"]
+
+
+def test_lidars_without_names_do_not_clash(tmpdir_factory):
+    # gz rejects the whole robot when two sensors share a name.
+    urdf = _render_sim(
+        tmpdir_factory,
+        "lidars",
+        [
+            {"type": "rplidar_s3", "parent_link": "cover_link"},
+            {"type": "ouster_os0_64", "parent_link": "cover_link"},
+            {"type": "velodyne_puck", "parent_link": "cover_link"},
+        ],
+    )
+    names = [s.getAttribute("name") for s in urdf.getElementsByTagName("sensor")]
+    assert len(names) == 3 and len(set(names)) == 3, names
+
+
+def test_manipulators_use_the_current_gz_ros2_control_plugin(tmpdir_factory):
+    # gz_ros2_control dropped the ign_ros2_control/IgnitionSystem alias after Jazzy.
+    entries = [
+        {"type": "ur5e", "name": "arm", "parent_link": "cover_link"},
+        {"type": "robotiq_2f_85", "name": "grip", "parent_link": "arm_tool0"},
+    ]
+    try:
+        get_package_share_directory("kortex_description")
+        entries.append({"type": "kinova_gen3_6dof", "name": "kv", "parent_link": "cover_link"})
+    except LookupError:
+        pass
+    urdf = _render_sim(tmpdir_factory, "ros2_control_plugins", entries)
+    plugins = {
+        rc.getAttribute("name"): _text(rc.getElementsByTagName("hardware")[0], "plugin")
+        for rc in urdf.getElementsByTagName("ros2_control")
+    }
+    assert plugins["arm_ur5e"] == "gz_ros2_control/GazeboSimSystem", plugins
+    assert plugins["grip_2f_85"] == "gz_ros2_control/GazeboSimSystem", plugins
+    assert "ign_ros2_control/IgnitionSystem" not in plugins.values(), plugins
+
+
+def test_spawners_do_not_use_the_namespace_flag():
+    # spawner --namespace is deprecated in Jazzy and removed in Lyrical.
+    launch_dir = os.path.join(
+        get_package_share_directory("husarion_components_description"), "launch"
+    )
+    for name in os.listdir(launch_dir):
+        if not name.endswith(".py"):  # e.g. __pycache__ after importing gz_components
+            continue
+        with open(os.path.join(launch_dir, name), encoding="utf-8") as file:
+            assert '"--namespace"' not in file.read(), name
+
+
+def _gz_components_module():
+    import importlib.util
+
+    path = os.path.join(husarion_components_description, "launch", "gz_components.launch.py")
+    spec = importlib.util.spec_from_file_location("gz_components", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_gz_bridges_start_for_names_aliases_and_codes():
+    module = _gz_components_module()
+    for types in (["rplidar_s3", "LDR06"], ["oak_d_pro", "oak", "CAM11"], ["zed_m", "CAM05"]):
+        for type_name in types:
+            actions = module.get_launch_descriptions_from_yaml_node(
+                {"components": [{"type": type_name, "parent_link": "cover_link"}]},
+                husarion_components_description,
+                "",
+            )
+            assert len(actions) == 1, type_name
+
+
+def test_every_aliased_type_is_known_to_the_launch():
+    # An alias whose canonical type the URDF draws but gz_components does not bridge is
+    # only fine for passive parts (frames, mounts, grippers without sensors).
+    with open(os.path.join(husarion_components_description, "config/component_aliases.yaml")) as f:
+        canonical = set(yaml.safe_load(f)["aliases"].values())
+    module = _gz_components_module()
+    bridged = []
+    for type_name in sorted(canonical):
+        actions = module.get_launch_descriptions_from_yaml_node(
+            {"components": [{"type": type_name, "parent_link": "cover_link"}]},
+            husarion_components_description,
+            "",
+        )
+        if actions:
+            bridged.append(type_name)
+    for sensor in (
+        "orbbec_astra",
+        "realsense_d435",
+        "zed_2",
+        "oak_d_pro_poe",
+        "rplidar_s1",
+        "ouster_os2_128",
+        "velodyne_puck",
+        "teltonika",
+    ):
+        assert sensor in bridged, sensor

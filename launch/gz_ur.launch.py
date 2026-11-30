@@ -1,4 +1,4 @@
-# Copyright 2024 Husarion sp. z o.o.
+# Copyright 2024 Husarion S.A.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -66,14 +66,13 @@ def generate_launch_description():
     initial_joint_controller_spawner_started = Node(
         package="controller_manager",
         executable="spawner",
+        namespace=robot_namespace,
         arguments=[
             [component_name, "_joint_trajectory_controller"],
             "-c",
             "controller_manager",
             "--controller-manager-timeout",
             "10",
-            "--namespace",
-            robot_namespace,
             "--param-file",
             namespaced_initial_joint_controllers_path,
         ],

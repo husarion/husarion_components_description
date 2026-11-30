@@ -1,4 +1,4 @@
-# Copyright 2024 Husarion sp. z o.o.
+# Copyright 2024 Husarion S.A.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -18,6 +18,7 @@ from nav2_common.launch import ReplaceString
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
+from launch.conditions import IfCondition
 from launch.substitutions import (
     EnvironmentVariable,
     LaunchConfiguration,
@@ -88,14 +89,13 @@ def generate_launch_description():
     initial_joint_controller_spawner_started = Node(
         package="controller_manager",
         executable="spawner",
+        namespace=robot_namespace,
         arguments=[
             [component_name, "_joint_trajectory_controller"],
             "-c",
             "controller_manager",
             "--controller-manager-timeout",
             "10",
-            "--namespace",
-            robot_namespace,
             "--param-file",
             namespaced_initial_joint_controllers_path,
         ],
@@ -104,17 +104,40 @@ def generate_launch_description():
     robot_hand_controller_spawner = Node(
         package="controller_manager",
         executable="spawner",
+        namespace=robot_namespace,
         arguments=[
             [component_name, "_robotiq_gripper_controller"],
             "-c",
             "controller_manager",
             "--controller-manager-timeout",
             "10",
-            "--namespace",
-            robot_namespace,
             "--param-file",
             namespaced_initial_joint_controllers_path,
         ],
+    )
+
+    vision = LaunchConfiguration("vision")
+    declare_vision = DeclareLaunchArgument(
+        "vision",
+        default_value="False",
+        description="Whether the arm has the wrist camera.",
+        choices=["True", "False"],
+    )
+
+    # gz stamps its depth point cloud with the camera frame but fills it x-forward, so the
+    # cloud is computed from the depth image instead.
+    depth_to_points = Node(
+        package="depth_image_proc",
+        executable="point_cloud_xyz_node",
+        name=[gz_bridge_name, "_points"],
+        remappings=[
+            ("image_rect", [robot_namespace, component_name, "/depth/image_raw"]),
+            ("camera_info", [robot_namespace, component_name, "/depth/camera_info"]),
+            ("points", [robot_namespace, component_name, "/depth/color/points"]),
+        ],
+        namespace=robot_namespace,
+        output="screen",
+        condition=IfCondition(vision),
     )
 
     gz_bridge = Node(
@@ -130,7 +153,9 @@ def generate_launch_description():
         [
             declare_component_name,
             declare_robot_namespace,
+            declare_vision,
             gz_bridge,
+            depth_to_points,
             initial_joint_controller_spawner_started,
             robot_hand_controller_spawner,
         ]
