@@ -19,6 +19,7 @@ import xml
 import xml.dom
 import xml.dom.minidom
 
+import pytest
 import xacro
 import yaml
 from ament_index_python.packages import get_package_share_directory
@@ -648,26 +649,9 @@ def _transform(urdf, from_link, to_link):
     raise AssertionError(f"no path {from_link} -> {to_link}")
 
 
-def test_cameras_stamp_the_optical_frame_of_their_mount(tmpdir_factory):
+def _assert_cameras_stamp_optical_frame_of_mount(urdf):
     # A gz camera looks along +x of the link it is mounted on, while ROS images and depth
     # are read in an optical frame (z forward, x right, y down) at the same point.
-    urdf = _render_sim(
-        tmpdir_factory,
-        "cameras_optical",
-        [
-            {"type": t, "name": n, "parent_link": "cover_link"}
-            for t, n in [
-                ("orbbec_astra", "astra"),
-                ("realsense_d435", "realsense"),
-                ("zed_m", "zed"),
-                ("oak_d_pro", "oak"),
-                ("oak_d_pro_poe", "oak_poe"),
-                ("oak_1_lite", "oak1"),
-                ("camera_box", "usb"),
-                ("kinova_gen3_6dof_vision", "kinova"),
-            ]
-        ],
-    )
     optical = [[0.0, 0.0, 1.0], [-1.0, 0.0, 0.0], [0.0, -1.0, 0.0]]
     checked = 0
     for gazebo in urdf.getElementsByTagName("gazebo"):
@@ -686,7 +670,41 @@ def test_cameras_stamp_the_optical_frame_of_their_mount(tmpdir_factory):
                 abs(rot[i][j] - optical[i][j]) < 1e-3 for i in range(3) for j in range(3)
             ), (name, rot)
             checked += 1
-    assert checked == 13
+    return checked
+
+
+def test_cameras_stamp_the_optical_frame_of_their_mount(tmpdir_factory):
+    urdf = _render_sim(
+        tmpdir_factory,
+        "cameras_optical",
+        [
+            {"type": t, "name": n, "parent_link": "cover_link"}
+            for t, n in [
+                ("orbbec_astra", "astra"),
+                ("realsense_d435", "realsense"),
+                ("zed_m", "zed"),
+                ("oak_d_pro", "oak"),
+                ("oak_d_pro_poe", "oak_poe"),
+                ("oak_1_lite", "oak1"),
+                ("camera_box", "usb"),
+            ]
+        ],
+    )
+    assert _assert_cameras_stamp_optical_frame_of_mount(urdf) == 12
+
+
+def test_kinova_wrist_camera_stamps_the_optical_frame_of_its_mount(tmpdir_factory):
+    # kortex_description is installed only for HUSARION_ROS_BUILD_TYPE=simulation.
+    try:
+        get_package_share_directory("kortex_description")
+    except LookupError:
+        pytest.skip("kortex_description not installed")
+    urdf = _render_sim(
+        tmpdir_factory,
+        "kinova_optical",
+        [{"type": "kinova_gen3_6dof_vision", "name": "kinova", "parent_link": "cover_link"}],
+    )
+    assert _assert_cameras_stamp_optical_frame_of_mount(urdf) == 1
 
 
 def test_oak_1_has_no_depth(tmpdir_factory):
