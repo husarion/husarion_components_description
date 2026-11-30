@@ -38,9 +38,13 @@ limitations under the License.
       prefix="${component_name_underscore}"
       parent="${parent_link}"
       use_fake_hardware="false"
-      sim_ignition="true"
+      include_ros2_control="false"
     >
       <origin xyz="${xyz}" rpy="${rpy}" />
     </xacro:gripper.robotiq_gripper>
+
+    <xacro:include filename="$(find husarion_components_description)/urdf/robotiq_gz_ros2_control.urdf.xacro" />
+    <xacro:robotiq_gz_ros2_control name="${component_name_underscore}${robotiq_type}"
+      prefix="${component_name_underscore}" />
   </xacro:macro>
 </robot>

@@ -60,14 +60,13 @@ def generate_launch_description():
     robotiq_gripper_controller = Node(
         package="controller_manager",
         executable="spawner",
+        namespace=robot_namespace,
         arguments=[
             [component_name, "_robotiq_gripper_controller"],
             "-c",
             "controller_manager",
             "--controller-manager-timeout",
             "10",
-            "--namespace",
-            robot_namespace,
             "--param-file",
             namespaced_initial_joint_controllers_path,
         ],
