@@ -31,6 +31,8 @@ Every component description follows these rules:
 | zed_* | `<name>_camera_link`, the 1/4-20 hole | `zed_description` frames |
 | oak_d_pro, oak_d_pro_poe, oak_d_s2_poe, oak_d_cm4_poe, oak_1_poe | `<name>_mount_link`, centre of the M4 holes | `<name>_link` (RGB camera), `depthai_descriptions` frames |
 
+Pictures of each mounting point: [mounting.md](mounting.md).
+
 ## Camera with no 3D model (`camera_box`)
 
 `camera_box` is for a camera with no 3D model, such as a small USB camera. `xyz` and `rpy`

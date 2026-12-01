@@ -114,7 +114,8 @@ In `type:` use the name (recommended) or the code; both work. In simulation an u
 
 `camera_box` and `rack` take extra fields, described in
 [docs/components.md](docs/components.md) along with the simulated topics and the
-direct xacro include.
+direct xacro include. Where `xyz` puts each sensor (screw hole, centre between the holes, or
+centre of the base) is shown in [docs/mounting.md](docs/mounting.md).
 
 ## Your own component
 
