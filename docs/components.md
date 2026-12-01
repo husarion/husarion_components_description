@@ -29,7 +29,7 @@ Every component description follows these rules:
 | livox_mid360 | `<name>_link`, centre of the base | `livox_frame` |
 | realsense_d435, realsense_d555 | `<name>_bottom_screw_frame`, the 1/4-20 hole | `<name>_link`, depth / infra / color frames |
 | zed_* | `<name>_camera_link`, the 1/4-20 hole | `zed_description` frames |
-| oak_d_pro, oak_d_pro_poe, oak_d_s2_poe, oak_d_cm4_poe, oak_1_poe | `<name>_mount_link`, centre of the M4 holes | `<name>_link` (RGB camera), `depthai_descriptions` frames |
+| oak_* | `<name>_mount_link`, centre of the M4 holes | `<name>_link` (RGB camera), `depthai_descriptions` frames |
 
 Pictures of each mounting point: [mounting.md](mounting.md).
 
@@ -74,6 +74,8 @@ enclosure STEP files linked from `depthai-hardware`):
 | oak_d_pro_poe (CAM12), oak_d_s2_poe (CAM10) | 2, 75 mm apart | -31.4 / 0.0 / +1.0 |
 | oak_d_cm4_poe (CAM08) | 4, 75 x 35 mm | -29.7 / +33.5 / -7.0 |
 | oak_1_poe (CAM09) | 4, 45 x 37.5 mm | -31.0 / 0.0 / 0.0 |
+| oak_d_lite | 2, 75 mm apart | -14.9 / 0.0 / -0.5 |
+| oak_1, oak_1_lite | 2, 25 mm apart | -22.8 / 0.0 / -7.7 |
 
 Before this, `xyz` placed `<name>_link`. To keep a camera where it was, add the offset above to
 its `xyz` (for `rpy` 0).

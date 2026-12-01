@@ -22,8 +22,8 @@ A mounting point is one of:
 | --- | --- |
 | ![rplidar_s3](images/mounting/rplidar_s3.png) | **`rplidar_*`: centre of the base.** `<name>_link` is on the bottom face, on the rotation axis. Thin: `laser`. |
 | ![velodyne_puck](images/mounting/velodyne_puck.png) | **`velodyne_*`: centre of the base.** `<name>_link` is on the bottom face, on the sensor axis. Thin: `velodyne`. |
-| ![ouster_os1](images/mounting/ouster_os1.png) | **`ouster_*`: centre between the holes** of the base plate. `<name>_link` is Ouster's `os_sensor`. Thin: `os_lidar` (turned 180 deg about z) and `os_imu`. OS2 and OSDome have the same tree. |
-| ![livox_mid360](images/mounting/livox_mid360.png) | **`livox_mid360`: centre between the holes** of the bottom face. Thin: `livox_frame`, 47 mm above it. |
+| ![ouster_os1](images/mounting/ouster_os1.png) | **`ouster_*`: centre between the holes**, the four M3 holes on a 72 mm circle in the base, centred on the axis (Ouster Rev 8 OS1 and OSDome STEP files; the datasheet lists "Bottom: 4x M3 screws, 2x locating 2 mm pin holes"). `<name>_link` is Ouster's `os_sensor`. Thin: `os_lidar` (turned 180 deg about z) and `os_imu`. OS2 has the same tree; its base was not checked against a drawing. |
+| ![livox_mid360](images/mounting/livox_mid360.png) | **`livox_mid360`: centre between the holes**, the four M3 holes on the bottom face (48 x 36 mm, centred on the axis; Livox Mid-360 User Manual, Dimensions). Thin: `livox_frame`, the point cloud origin O, 47.0 mm above it. |
 
 ## Cameras
 
@@ -32,14 +32,13 @@ A mounting point is one of:
 | ![realsense_d435](images/mounting/realsense_d435.png) | **`realsense_d435`: screw hole.** `<name>_bottom_screw_frame` (RealSense's own frame) is the 1/4-20 hole on the bottom. Thin: `<name>_link`, the depth start point. |
 | ![realsense_d555](images/mounting/realsense_d555.png) | **`realsense_d555`: screw hole.** As the D435: `<name>_bottom_screw_frame` at the 1/4-20 hole. Thin: `<name>_link`. |
 | ![zed_2i](images/mounting/zed_2i.png) | **`zed_*`: screw hole.** `<name>_camera_link` (Stereolabs' frame) is the 1/4-20 hole on the bottom. Thin: `<name>_left_camera_frame`. |
-| ![orbbec_astra](images/mounting/orbbec_astra.png) | **`orbbec_astra`: centre of the base** of the stand, under the camera. Thin: `<name>_color_frame`. |
+| ![orbbec_astra](images/mounting/orbbec_astra.png) | **`orbbec_astra`: screw hole** in the bottom of the stand, under the camera axis. Thin: `<name>_color_frame`. |
 | ![oak_d_pro](images/mounting/oak_d_pro.png) | **`oak_d_pro` (CAM11): centre between the holes**, the two M4 holes on the back face (75 mm apart). `<name>_mount_link`. Thin: `<name>_link`, the RGB camera. |
 | ![oak_d_pro_poe](images/mounting/oak_d_pro_poe.png) | **`oak_d_pro_poe` (CAM12), `oak_d_s2_poe` (CAM10): centre between the holes**, the two M4 holes on the back face (75 mm apart). `<name>_mount_link`. Thin: `<name>_link`. |
 | ![oak_d_cm4_poe](images/mounting/oak_d_cm4_poe.png) | **`oak_d_cm4_poe` (CAM08): centre between the holes**, the four M4 holes on the back face (75 x 35 mm). `<name>_mount_link`. Thin: `<name>_link`, 33.5 mm to the right. |
 | ![oak_1_poe](images/mounting/oak_1_poe.png) | **`oak_1_poe` (CAM09): centre between the holes**, the four M4 holes on the back face (45 x 37.5 mm), right behind the camera. `<name>_mount_link`. Thin: `<name>_link`. |
-
-Not following the rules yet: `oak_d_lite`, `oak_1` and `oak_1_lite` use the
-`depthai_descriptions` macro, so `xyz` places `<name>_link`, the RGB camera.
+| ![oak_d_lite](images/mounting/oak_d_lite.png) | **`oak_d_lite`: centre between the holes**, the two M4 holes on the back face (75 mm apart). `<name>_mount_link`. Thin: `<name>_link`. Drawn with the `depthai_descriptions` mesh. |
+| ![oak_1](images/mounting/oak_1.png) | **`oak_1`, `oak_1_lite`: centre between the holes**, the two M4 holes on the back face (25 mm apart), 7.7 mm below the camera. The 1/4-20 hole on the back is 10 mm below them. `<name>_mount_link`. Thin: `<name>_link`. Drawn with the `depthai_descriptions` mesh. |
 
 ## Regenerating the pictures
 

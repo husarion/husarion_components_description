@@ -928,14 +928,17 @@ def test_oak_d_pro_poe_frames(tmpdir_factory):
 
 
 def test_oak_xyz_places_the_mount_link(tmpdir_factory):
-    # Centre of the M4 holes on the back face, from <name>_link (RGB camera on the front face),
-    # measured on the Luxonis enclosure STEP files.
+    # Centre of the M4 holes on the back face, from <name>_link (RGB camera), measured on the
+    # Luxonis enclosure STEP files.
     mounts = {
         "oak_d_pro": [-0.0229, 0.0, -0.0048],
         "oak_d_pro_poe": [-0.0314, 0.0, 0.0010],
         "oak_d_s2_poe": [-0.0314, 0.0, 0.0010],
         "oak_d_cm4_poe": [-0.0297, 0.0335, -0.0070],
         "oak_1_poe": [-0.0310, 0.0, 0.0],
+        "oak_d_lite": [-0.0149, 0.0, -0.0005],
+        "oak_1": [-0.0228, 0.0, -0.0077],
+        "oak_1_lite": [-0.0228, 0.0, -0.0077],
     }
     for type_name, mount in mounts.items():
         urdf = _render_single(tmpdir_factory, type_name, component_name="")
