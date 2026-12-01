@@ -18,7 +18,7 @@ A mounting point is one of:
 
 ## Lidars
 
-| | |
+| RViz view | Mounting point (thick axes) and manufacturer frame (thin axes) |
 | --- | --- |
 | ![rplidar_s3](images/mounting/rplidar_s3.png) | **`rplidar_*`: centre of the base.** `<name>_link` is on the bottom face, on the rotation axis. Thin: `laser`. |
 | ![velodyne_puck](images/mounting/velodyne_puck.png) | **`velodyne_*`: centre of the base.** `<name>_link` is on the bottom face, on the sensor axis. Thin: `velodyne`. |
@@ -27,7 +27,7 @@ A mounting point is one of:
 
 ## Cameras
 
-| | |
+| RViz view | Mounting point (thick axes) and manufacturer frame (thin axes) |
 | --- | --- |
 | ![realsense_d435](images/mounting/realsense_d435.png) | **`realsense_d435`: screw hole.** `<name>_bottom_screw_frame` (RealSense's own frame) is the 1/4-20 hole on the bottom. Thin: `<name>_link`, the depth start point. |
 | ![realsense_d555](images/mounting/realsense_d555.png) | **`realsense_d555`: screw hole.** As the D435: `<name>_bottom_screw_frame` at the 1/4-20 hole. Thin: `<name>_link`. |
