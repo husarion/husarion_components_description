@@ -769,6 +769,27 @@ def test_ouster_lidar_frame_matches_the_sensor(tmpdir_factory):
         assert abs(rpy[2] - 3.141592653589793) < 1e-6, (type_name, rpy)
 
 
+def test_ouster_has_the_driver_frame_tree(tmpdir_factory):
+    # ouster-ros publishes os_sensor -> os_lidar and os_sensor -> os_imu; os_sensor sits on
+    # <name>_link (the mounting point) and os_imu at the sensor's imu_to_sensor_transform.
+    for component_name, prefix in (("", ""), ("front", "front_")):
+        config_path = tmpdir_factory.mktemp(f"ouster_tree_{prefix}").join("components.yaml")
+        utils = ComponentsYamlParseUtils(str(config_path))
+        utils.save_yaml({"components": [utils.create_component("LDR13", component_name)]})
+        assert utils.does_urdf_parse()
+        frames = _frames_from(utils._urdf, f"{prefix or 'ouster_'}link")
+
+        assert _close(frames[f"{prefix}os_sensor"][1], [0.0, 0.0, 0.0])
+        for child in ("os_lidar", "os_imu"):
+            joint = _joints_to(utils._urdf, f"{prefix}{child}")
+            assert len(joint) == 1, child
+            assert (
+                joint[0].getElementsByTagName("parent")[0].getAttribute("link")
+                == f"{prefix}os_sensor"
+            ), child
+        assert _close(frames[f"{prefix}os_imu"][1], [0.006253, -0.011775, 0.007645])
+
+
 def _render_camera_box(tmpdir_factory, folder, entries):
     config_path = tmpdir_factory.mktemp(folder).join("components.yaml")
     utils = ComponentsYamlParseUtils(str(config_path))

@@ -279,16 +279,36 @@ limitations under the License.
       </inertial>
     </link>
 
-    <joint name="${component_name_underscore_nonempty}to_${component_name_underscore}os_lidar_joint" type="fixed">
+    <!-- Ouster's own frame tree (ouster-ros sensor_frame / lidar_frame / imu_frame). os_sensor
+         is the base, the same pose as <name>_link, which stays the mounting point. -->
+    <joint name="${component_name_underscore_nonempty}to_${component_name_underscore}os_sensor_joint" type="fixed">
+      <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
+      <parent link="${component_name_underscore_nonempty}link" />
+      <child link="${component_name_underscore}os_sensor" />
+    </joint>
+
+    <link name="${component_name_underscore}os_sensor" />
+
+    <joint name="${component_name_underscore}os_sensor_to_${component_name_underscore}os_lidar_joint" type="fixed">
       <!-- Ouster's lidar frame is turned 180 deg about z from the sensor frame (the sensor's own
            lidar_to_sensor_transform; the connector is on the sensor frame's -x). The driver
            stamps the cloud in os_lidar, so without the turn every point lands mirrored. -->
       <origin xyz="0.0 0.0 ${lidar_z}" rpy="0.0 0.0 ${pi}" />
-      <parent link="${component_name_underscore_nonempty}link" />
+      <parent link="${component_name_underscore}os_sensor" />
       <child link="${component_name_underscore}os_lidar" />
     </joint>
 
     <link name="${component_name_underscore}os_lidar" />
+
+    <!-- imu_to_sensor_transform, the same in OS0/OS1/OS2/OSDome metadata
+         (ouster-sdk tests/pcaps/OS-*-32-*.json) -->
+    <joint name="${component_name_underscore}os_sensor_to_${component_name_underscore}os_imu_joint" type="fixed">
+      <origin xyz="0.006253 -0.011775 0.007645" rpy="0.0 0.0 0.0" />
+      <parent link="${component_name_underscore}os_sensor" />
+      <child link="${component_name_underscore}os_imu" />
+    </joint>
+
+    <link name="${component_name_underscore}os_imu" />
 
     <gazebo reference="${component_name_underscore}os_lidar">
       <!-- gpu_lidar has to be set, CPU lidar doesn't work in ignition -
