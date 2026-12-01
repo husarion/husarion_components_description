@@ -47,7 +47,8 @@ components:
 
 ## Supported components
 
-In `type:` use the name (recommended) or the code; both work.
+In `type:` use the name (recommended) or the code; both work. In simulation an unknown
+`type` is reported with a warning in the launch log.
 
 **Cameras**
 
@@ -55,9 +56,13 @@ In `type:` use the name (recommended) or the code; both work.
 | ---- | ---- | ------ |
 | orbbec_astra | CAM01 | Orbbec Astra |
 | realsense_d435 | CAM02 | Intel RealSense D435 |
+| realsense_d555 | CAM07 | Intel RealSense D555 |
 | zed_2 / zed_2i / zed_m / zed_x | CAM03 / CAM04 / CAM05 / CAM06 | Stereolabs ZED 2 / 2i / Mini / X |
 | oak_d_pro | CAM11 | Luxonis OAK-D Pro |
 | oak_d_pro_poe | CAM12 | Luxonis OAK-D Pro PoE |
+| oak_d_cm4_poe | CAM08 | Luxonis OAK-D CM4 PoE |
+| oak_d_s2_poe | CAM10 | Luxonis OAK-D S2 PoE |
+| oak_1_poe | CAM09 | Luxonis OAK-1 PoE |
 | oak_d_lite | | Luxonis OAK-D Lite |
 | oak_1 / oak_1_lite | | Luxonis OAK-1 / OAK-1 Lite |
 | camera_box | | any camera without a 3D model, drawn as a box |
@@ -72,8 +77,10 @@ In `type:` use the name (recommended) or the code; both work.
 | ouster_os0_32 / \_64 / \_128 | LDR10 / LDR11 / LDR12 | Ouster OS0 (32, 64, 128 beams) |
 | ouster_os1_32 / \_64 / \_128 | LDR13 / LDR14 / LDR15 | Ouster OS1 |
 | ouster_os2_32 / \_64 / \_128 | LDR16 / LDR17 / LDR18 | Ouster OS2 |
+| ouster_osdome_64 / \_128 | LDR40 / LDR41 | Ouster OSDome |
 | velodyne_puck | LDR20 | Velodyne Puck |
 | velodyne_alpha_prime | LDR22 | Velodyne Alpha Prime |
+| livox_mid360 | LDR50 | Livox MID-360 |
 
 **Mounts**
 

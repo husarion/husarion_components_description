@@ -25,6 +25,7 @@ aliases:
   astra: orbbec_astra
   CAM02: realsense_d435
   realsense: realsense_d435
+  CAM07: realsense_d555
   CAM03: zed_2
   CAM04: zed_2i
   CAM05: zed_m
@@ -32,6 +33,9 @@ aliases:
   CAM11: oak_d_pro
   oak: oak_d_pro
   luxonis_oak_d_pro: oak_d_pro
+  CAM08: oak_d_cm4_poe
+  CAM09: oak_1_poe
+  CAM10: oak_d_s2_poe
   CAM12: oak_d_pro_poe
   luxonis_oak_d_pro_poe: oak_d_pro_poe
   LDR01: rplidar_s1
@@ -48,8 +52,11 @@ aliases:
   LDR16: ouster_os2_32
   LDR17: ouster_os2_64
   LDR18: ouster_os2_128
+  LDR40: ouster_osdome_64
+  LDR41: ouster_osdome_128
   LDR20: velodyne_puck
   LDR22: velodyne_alpha_prime
+  LDR50: livox_mid360
   MAN01: ur3e
   MAN02: ur5e
   MAN04: kinova_gen3_6dof

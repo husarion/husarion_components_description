@@ -18,6 +18,7 @@ import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch_ros.actions import SetParameter
 
+import launch.logging
 from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
@@ -26,6 +27,8 @@ from launch.actions import (
 )
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import EnvironmentVariable, LaunchConfiguration
+
+logger = launch.logging.get_logger("husarion_components_description")
 
 
 def get_value(node: yaml.Node, key: str):
@@ -90,72 +93,115 @@ def get_launch_description(
     )
 
 
+# Canonical component type -> gz_<name>.launch.py that bridges its sensors.
+GZ_LAUNCH_NAMES = {
+    "teltonika": "teltonika",
+    "camera_box": "camera_box",
+    "orbbec_astra": "orbbec_astra",
+    "realsense_d435": "intel_realsense_d435",
+    "realsense_d555": "intel_realsense_d435",  # same realsense-ros topics as D435
+    "zed_2": "stereolabs_zed",
+    "zed_2i": "stereolabs_zed",
+    "zed_m": "stereolabs_zed",
+    "zed_x": "stereolabs_zed",
+    "oak_d_pro": "luxonis_depthai",
+    "oak_d_pro_poe": "luxonis_depthai",
+    "oak_d_cm4_poe": "luxonis_depthai",
+    "oak_d_s2_poe": "luxonis_depthai",
+    "oak_d_lite": "luxonis_depthai",
+    "oak_1": "luxonis_depthai",
+    "oak_1_lite": "luxonis_depthai",
+    "oak_1_poe": "luxonis_depthai",
+    "rplidar_s1": "slamtec_rplidar",
+    "rplidar_s2": "slamtec_rplidar",
+    "rplidar_a2m12": "slamtec_rplidar",
+    "rplidar_a3": "slamtec_rplidar",
+    "rplidar_c1": "slamtec_rplidar",
+    "rplidar_s3": "slamtec_rplidar",
+    "ouster_os0_32": "ouster_os",
+    "ouster_os0_64": "ouster_os",
+    "ouster_os0_128": "ouster_os",
+    "ouster_os1_32": "ouster_os",
+    "ouster_os1_64": "ouster_os",
+    "ouster_os1_128": "ouster_os",
+    "ouster_os2_32": "ouster_os",
+    "ouster_os2_64": "ouster_os",
+    "ouster_os2_128": "ouster_os",
+    "ouster_osdome_64": "ouster_os",
+    "ouster_osdome_128": "ouster_os",
+    "velodyne_puck": "velodyne",
+    "velodyne_alpha_prime": "velodyne",
+    "livox_mid360": "livox_mid360",
+    "ur3e": "ur",
+    "ur5e": "ur",
+    # "kinova_lite": sim_isaac error
+    "kinova_gen3_6dof": "kinova_6dof",
+    "kinova_gen3_6dof_vision": "kinova_6dof",
+    "kinova_gen3_7dof": "kinova_7dof",
+    "kinova_gen3_7dof_vision": "kinova_7dof",
+    "robotiq_2f_85": "robotiq",
+    # GRP03 waiting for release
+    # https://github.com/PickNikRobotics/ros2_robotiq_gripper/blob/main/robotiq_description/urdf/robotiq_2f_85_macro.urdf.xacro
+    "WCH02": "wibotic_station",
+}
+
+# Known types that publish nothing in simulation (frames, mounts, passive parts).
+TYPES_WITHOUT_GZ_BRIDGE = [
+    "cover_access_panel",
+    "carrying_handles",
+    "mounting_plate",
+    "frame_370",
+    "frame_170",
+    "pillar_350",
+    "basket_railings",
+    "gate_small",
+    "gate_small_rotated",
+    "gate_large",
+    "rack",
+    "wibotic_receiver",
+]
+
+# OAK cameras without a stereo pair (RGB only, no depth).
+MONO_CAMERAS = ["oak_1", "oak_1_lite", "oak_1_poe"]
+
+
+def load_aliases(package: os.PathLike) -> dict:
+    """Alias / code -> canonical type, shared with urdf/components.urdf.xacro."""
+    with open(os.path.join(package, "config", "component_aliases.yaml")) as file:
+        return yaml.safe_load(file)["aliases"]
+
+
+def resolve_gz_bridge(component_type, aliases: dict):
+    """Return (canonical type, gz launch name or None, known) for a component `type` - a
+    canonical name, a code or a short alias."""
+    canonical_type = aliases.get(component_type, component_type)
+    gz_launch_name = GZ_LAUNCH_NAMES.get(canonical_type)
+    known = gz_launch_name is not None or canonical_type in TYPES_WITHOUT_GZ_BRIDGE
+    return canonical_type, gz_launch_name, known
+
+
 def get_launch_descriptions_from_yaml_node(
     node: yaml.Node, package: os.PathLike, namespace: str
 ) -> IncludeLaunchDescription:
-    with open(os.path.join(package, "config", "component_aliases.yaml")) as file:
-        aliases = yaml.safe_load(file)["aliases"]
-
-    # Canonical component type -> gz_<name>.launch.py that bridges its sensors.
-    gz_launch_names = {
-        "teltonika": "teltonika",
-        "camera_box": "camera_box",
-        "orbbec_astra": "orbbec_astra",
-        "realsense_d435": "intel_realsense_d435",
-        "zed_2": "stereolabs_zed",
-        "zed_2i": "stereolabs_zed",
-        "zed_m": "stereolabs_zed",
-        "zed_x": "stereolabs_zed",
-        "oak_d_pro": "luxonis_depthai",
-        "oak_d_pro_poe": "luxonis_depthai",
-        "oak_d_lite": "luxonis_depthai",
-        "oak_1": "luxonis_depthai",
-        "oak_1_lite": "luxonis_depthai",
-        "rplidar_s1": "slamtec_rplidar",
-        "rplidar_s2": "slamtec_rplidar",
-        "rplidar_a2m12": "slamtec_rplidar",
-        "rplidar_a3": "slamtec_rplidar",
-        "rplidar_c1": "slamtec_rplidar",
-        "rplidar_s3": "slamtec_rplidar",
-        "ouster_os0_32": "ouster_os",
-        "ouster_os0_64": "ouster_os",
-        "ouster_os0_128": "ouster_os",
-        "ouster_os1_32": "ouster_os",
-        "ouster_os1_64": "ouster_os",
-        "ouster_os1_128": "ouster_os",
-        "ouster_os2_32": "ouster_os",
-        "ouster_os2_64": "ouster_os",
-        "ouster_os2_128": "ouster_os",
-        "velodyne_puck": "velodyne",
-        "velodyne_alpha_prime": "velodyne",
-        "ur3e": "ur",
-        "ur5e": "ur",
-        # "kinova_lite": sim_isaac error
-        "kinova_gen3_6dof": "kinova_6dof",
-        "kinova_gen3_6dof_vision": "kinova_6dof",
-        "kinova_gen3_7dof": "kinova_7dof",
-        "kinova_gen3_7dof_vision": "kinova_7dof",
-        "robotiq_2f_85": "robotiq",
-        # GRP03 waiting for release
-        # https://github.com/PickNikRobotics/ros2_robotiq_gripper/blob/main/robotiq_description/urdf/robotiq_2f_85_macro.urdf.xacro
-        "WCH02": "wibotic_station",
-    }
-
-    mono_cameras = ["oak_1", "oak_1_lite"]
+    aliases = load_aliases(package)
 
     actions = []
-    for component in node["components"]:
-        component_type = aliases.get(component["type"], component["type"])
-        if component_type in gz_launch_names:
+    for index, component in enumerate(node["components"]):
+        component_type, gz_launch_name, known = resolve_gz_bridge(component["type"], aliases)
+        if gz_launch_name is not None:
             extra_args = {}
-            if gz_launch_names[component_type] == "luxonis_depthai":
-                extra_args["stereo"] = str(component_type not in mono_cameras)
-            if gz_launch_names[component_type] in ("kinova_6dof", "kinova_7dof"):
+            if gz_launch_name == "luxonis_depthai":
+                extra_args["stereo"] = str(component_type not in MONO_CAMERAS)
+            if gz_launch_name in ("kinova_6dof", "kinova_7dof"):
                 extra_args["vision"] = str(component_type.endswith("_vision"))
             actions.append(
-                get_launch_description(
-                    gz_launch_names[component_type], package, namespace, component, extra_args
-                )
+                get_launch_description(gz_launch_name, package, namespace, component, extra_args)
+            )
+        elif not known:
+            logger.warning(
+                f"unknown component type '{component['type']}' "
+                f"(components[{index}]) - no gz bridge started. "
+                'See README "Supported components".'
             )
 
     return actions

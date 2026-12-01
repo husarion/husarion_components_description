@@ -15,6 +15,7 @@
 
 import math
 import os
+import re
 import xml
 import xml.dom
 import xml.dom.minidom
@@ -50,14 +51,22 @@ components_types_with_names = {
     "LDR16": ["ouster_os2_32", "os_lidar", "os_lidar", "ouster", ""],
     "LDR17": ["ouster_os2_64", "os_lidar", "os_lidar", "ouster", ""],
     "LDR18": ["ouster_os2_128", "os_lidar", "os_lidar", "ouster", ""],
+    "LDR40": ["ouster_osdome_64", "os_lidar", "os_lidar", "ouster", ""],
+    "LDR41": ["ouster_osdome_128", "os_lidar", "os_lidar", "ouster", ""],
     "LDR20": ["velodyne_puck", "velodyne", "velodyne", "velodyne", ""],
     "LDR22": ["velodyne_alpha_prime", "velodyne", "velodyne", "velodyne", ""],
+    "LDR50": ["livox_mid360", "livox_frame", "livox_frame", "livox", ""],
     "CAM01": ["orbbec_astra", "link", "color_frame", "camera_color", "camera"],
     "camera_box": ["front_camera", "link", "link", "color", "camera"],
     "CAM03": ["zed2", "camera_center", "left_camera_frame", "camera_color", "zed"],
     "CAM04": ["zed2i", "camera_center", "left_camera_frame", "camera_color", "zed"],
     "CAM05": ["zedm", "camera_center", "left_camera_frame", "camera_color", "zed"],
     "CAM06": ["zedx", "camera_center", "left_camera_frame", "camera_color", "zed"],
+    "CAM07": ["realsense_d555", "link", "color_frame", "intel_realsense_d555_color", "camera"],
+    "CAM08": ["oak_d_cm4_poe", "link", "rgb_camera_frame", "color", "oak"],
+    "CAM09": ["oak_1_poe", "link", "rgb_camera_frame", "color", "oak"],
+    "CAM10": ["oak_d_s2_poe", "link", "rgb_camera_frame", "color", "oak"],
+    "CAM11": ["oak_d_pro", "link", "rgb_camera_frame", "color", "oak"],
     "CAM12": ["oak_d_pro_poe", "link", "rgb_camera_frame", "color", "oak"],
     "MAN01": ["ur3e", "base_link", "", "", "ur"],
     "MAN02": ["ur5e", "base_link", "", "", "ur"],
@@ -250,6 +259,379 @@ def test_zed_uses_v5_topics(tmpdir_factory):
     )
 
 
+MESH_URI_PREFIX = "package://husarion_components_description/"
+
+
+def _render_single(tmpdir_factory, type_name, component_name="front", extra=None):
+    config_path = tmpdir_factory.mktemp(type_name).join("config.yaml")
+    utils = ComponentsYamlParseUtils(str(config_path))
+    component = utils.create_component(type_name, component_name)
+    component.update(extra or {})
+    utils.save_yaml({"components": [component]})
+    assert utils.does_urdf_parse(), f"{type_name} failed to parse"
+    return utils._urdf
+
+
+def test_mesh_files_exist(tmpdir_factory):
+    for type_name in components_types_with_names:
+        urdf = _render_single(tmpdir_factory, type_name)
+        for mesh in urdf.getElementsByTagName("mesh"):
+            uri = mesh.getAttribute("filename")
+            if not uri.startswith(MESH_URI_PREFIX):
+                continue
+            path = os.path.join(husarion_components_description, uri.removeprefix(MESH_URI_PREFIX))
+            assert os.path.isfile(path), f"{type_name}: mesh {uri} does not exist"
+
+
+def _aliases():
+    path = os.path.join(husarion_components_description, "config/component_aliases.yaml")
+    with open(path, encoding="utf-8") as file:
+        return yaml.safe_load(file)["aliases"]
+
+
+def test_gz_sensor_topics_are_bridged(tmpdir_factory):
+    """Every gz sensor topic of a bridged component is present in its gz bridge configs
+    (config/gz_<launch>_remappings.yaml and, for depthai stereo cameras,
+    gz_<launch>_stereo_remappings.yaml), directly or as the `<topic>/points` cloud."""
+    launch_module = _gz_components_module()
+    for type_name in components_types_with_names:
+        _, launch_name, _ = launch_module.resolve_gz_bridge(type_name, _aliases())
+        if launch_name is None:
+            continue
+        bridge_config_paths = [
+            os.path.join(husarion_components_description, f"config/gz_{launch_name}{suffix}")
+            for suffix in ("_remappings.yaml", "_stereo_remappings.yaml")
+        ]
+        bridge_config_paths = [path for path in bridge_config_paths if os.path.isfile(path)]
+        if not bridge_config_paths:
+            continue
+
+        bridged_topics = set()
+        for bridge_config_path in bridge_config_paths:
+            with open(bridge_config_path, encoding="utf-8") as file:
+                bridge_config = file.read()
+            bridge_config = bridge_config.replace("<robot_namespace>", "").replace(
+                "<component_name>", "/front"
+            )
+            for entry in yaml.safe_load(bridge_config):
+                for key in ("topic_name", "gz_topic_name"):
+                    if key in entry:
+                        bridged_topics.add(entry[key].lstrip("/"))
+
+        urdf = _render_single(tmpdir_factory, type_name)
+        for sensor in urdf.getElementsByTagName("sensor"):
+            topic = sensor.getElementsByTagName("topic")[0].firstChild.data.lstrip("/")
+            assert (
+                topic in bridged_topics or topic + "/points" in bridged_topics
+            ), f"{type_name}: gz topic {topic} is not bridged in {bridge_config_paths}"
+
+
+def _dispatcher_types():
+    """Canonical type names handled by urdf/components.urdf.xacro."""
+    path = os.path.join(husarion_components_description, "urdf/components.urdf.xacro")
+    with open(path, encoding="utf-8") as file:
+        dispatcher = file.read()
+    model_dicts = re.findall(
+        r'name="\w+_models_dict"\s+value="\$\{dict \(\[(.*?)\]\)\}"', dispatcher, re.S
+    )
+    types = {key for block in model_dicts for key in re.findall(r"\('(\w+)', '[\w-]+'\)", block)}
+    types |= set(re.findall(r"type == '(\w+)'", dispatcher)) - {"custom"}
+    return types
+
+
+# Rendering Kinova needs kortex_description (simulation only, not on Lyrical).
+NOT_RENDERED_TYPES = {
+    "kinova_gen3_6dof",
+    "kinova_gen3_6dof_vision",
+    "kinova_gen3_7dof",
+    "kinova_gen3_7dof_vision",
+}
+
+
+def test_component_types_match_dispatcher(tmpdir_factory):
+    """component_aliases.yaml, the launch's type lists and the xacro dispatcher describe
+    the same components (the Wibotic station, WCH02, is a world object, not in the URDF)."""
+    launch_module = _gz_components_module()
+    listed = (set(launch_module.GZ_LAUNCH_NAMES) - {"WCH02"}) | set(
+        launch_module.TYPES_WITHOUT_GZ_BRIDGE
+    )
+    dispatched = _dispatcher_types()
+
+    assert set(_aliases().values()) <= listed, (
+        "aliases point to types unknown to gz_components.launch.py: "
+        f"{sorted(set(_aliases().values()) - listed)}"
+    )
+    assert dispatched <= listed, (
+        "types handled by components.urdf.xacro unknown to gz_components.launch.py: "
+        f"{sorted(dispatched - listed)}"
+    )
+    assert listed - NOT_RENDERED_TYPES <= dispatched, (
+        "types in gz_components.launch.py not handled by components.urdf.xacro: "
+        f"{sorted(listed - NOT_RENDERED_TYPES - dispatched)}"
+    )
+
+    extra = {"rack": {"elements": [{"length": 0.2, "xyz": "0 0 0", "rpy": "0 0 0"}]}}
+    for type_name in sorted(listed - NOT_RENDERED_TYPES):
+        urdf = _render_single(tmpdir_factory, type_name, extra=extra.get(type_name))
+        assert len(urdf.getElementsByTagName("link")) > 1, f"{type_name} adds no links"
+
+
+def test_gz_bridge_for_names_and_aliases():
+    """Codes, canonical names and short aliases start the same gz bridge."""
+    launch_module = _gz_components_module()
+    aliases = _aliases()
+    for alias, canonical_name in aliases.items():
+        assert launch_module.resolve_gz_bridge(alias, aliases) == (
+            launch_module.resolve_gz_bridge(canonical_name, aliases)
+        ), f"{alias} and {canonical_name} resolve differently"
+
+    expected = {
+        "CAM11": "luxonis_depthai",
+        "oak_d_pro": "luxonis_depthai",
+        "oak": "luxonis_depthai",
+        "realsense": "intel_realsense_d435",
+        "ouster_os2_64": "ouster_os",
+        "rplidar_c1": "slamtec_rplidar",
+        "WCH02": "wibotic_station",
+        "rack": None,
+    }
+    for type_name, gz_bridge in expected.items():
+        assert launch_module.resolve_gz_bridge(type_name, aliases)[1] == gz_bridge
+
+
+class _WarningLogger:
+    def __init__(self):
+        self.messages = []
+
+    def warning(self, message):
+        self.messages.append(message)
+
+
+def test_unknown_component_type_warns():
+    """An unknown type only logs a warning - the simulation keeps starting."""
+    launch_module = _gz_components_module()
+    launch_module.logger = _WarningLogger()
+    config = {
+        "components": [
+            {"type": "rack", "parent_link": "cover_link"},
+            {"type": "LDR22,", "parent_link": "cover_link"},
+        ]
+    }
+    actions = launch_module.get_launch_descriptions_from_yaml_node(
+        config, husarion_components_description, ""
+    )
+    assert actions == []
+    assert len(launch_module.logger.messages) == 1
+    assert "unknown component type 'LDR22,' (components[1])" in launch_module.logger.messages[0]
+
+
+def test_urdf_is_valid_launch_parameter(tmpdir_factory):
+    """launch_ros parses string parameters as YAML before passing them on, so a
+    robot_description that isn't valid YAML (e.g. a comment like "<!-- mass: ... -->"
+    copied from a macro into the URDF) stops robot_state_publisher from starting."""
+    for type_name in components_types_with_names:
+        urdf = _render_single(tmpdir_factory, type_name).toprettyxml(indent="  ")
+        try:
+            yaml.safe_load(urdf)
+        except yaml.YAMLError as error:
+            raise AssertionError(
+                f"{type_name}: URDF can't be passed as a launch_ros parameter: {error}"
+            )
+
+
+def _rpy_to_matrix(roll, pitch, yaw):
+    cr, sr = math.cos(roll), math.sin(roll)
+    cp, sp = math.cos(pitch), math.sin(pitch)
+    cy, sy = math.cos(yaw), math.sin(yaw)
+    return [
+        [cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
+        [sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
+        [-sp, cp * sr, cp * cr],
+    ]
+
+
+def _compose(parent, child):
+    """Compose (rotation, translation) transforms: parent * child."""
+    (r_a, t_a), (r_b, t_b) = parent, child
+    rot = [[sum(r_a[i][k] * r_b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+    trans = [sum(r_a[i][k] * t_b[k] for k in range(3)) + t_a[i] for i in range(3)]
+    return rot, trans
+
+
+def _frames_from(urdf, root):
+    """Transforms of every link below `root`, relative to `root`."""
+    children = {}
+    for joint in urdf.getElementsByTagName("joint"):
+        parent = joint.getElementsByTagName("parent")[0].getAttribute("link")
+        child = joint.getElementsByTagName("child")[0].getAttribute("link")
+        xyz, rpy = [0.0] * 3, [0.0] * 3
+        origins = joint.getElementsByTagName("origin")
+        if origins:
+            if origins[0].getAttribute("xyz"):
+                xyz = [float(v) for v in origins[0].getAttribute("xyz").split()]
+            if origins[0].getAttribute("rpy"):
+                rpy = [float(v) for v in origins[0].getAttribute("rpy").split()]
+        children.setdefault(parent, []).append((child, (_rpy_to_matrix(*rpy), xyz)))
+
+    identity = ([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [0.0, 0.0, 0.0])
+    frames, stack = {root: identity}, [root]
+    while stack:
+        link = stack.pop()
+        for child, transform in children.get(link, []):
+            frames[child] = _compose(frames[link], transform)
+            stack.append(child)
+    return frames
+
+
+def _render_xacro(tmpdir_factory, folder, content):
+    path = tmpdir_factory.mktemp(folder).join("reference.urdf.xacro")
+    with open(str(path), mode="w", encoding="utf-8") as file:
+        file.write(content)
+    return xacro.process_file(str(path))
+
+
+def _package_version(package):
+    """Version of an installed package, read from its package.xml."""
+    path = os.path.join(get_package_share_directory(package), "package.xml")
+    version = xml.dom.minidom.parse(path).getElementsByTagName("version")[0].firstChild.data
+    return tuple(int(part) for part in version.strip().split("."))
+
+
+def _assert_same_frames(
+    type_name, ours, reference, root, ignored=(), overrides=None, reference_package=None
+):
+    """Our frames must match the manufacturer frames (names and poses relative to `root`).
+    `ignored` - links not compared, `overrides` - {link: expected translation} where we
+    deliberately differ from the manufacturer description."""
+    overrides = overrides or {}
+    reference_label = (
+        f"{reference_package} {'.'.join(map(str, _package_version(reference_package)))}"
+        if reference_package
+        else "reference"
+    )
+    our_frames = {k: v for k, v in _frames_from(ours, root).items() if k not in ignored}
+    ref_frames = {k: v for k, v in _frames_from(reference, root).items() if k not in ignored}
+    assert set(our_frames) == set(ref_frames), (
+        f"{type_name}: frame names differ from the manufacturer description "
+        f"({reference_label}) - "
+        f"missing: {sorted(set(ref_frames) - set(our_frames))}, "
+        f"extra: {sorted(set(our_frames) - set(ref_frames))}"
+    )
+    for link, (ref_rot, ref_trans) in ref_frames.items():
+        our_rot, our_trans = our_frames[link]
+        expected = overrides.get(link, ref_trans)
+        for i in range(3):
+            assert (
+                abs(our_trans[i] - expected[i]) < 1e-6
+            ), f"{type_name}: {link} position {our_trans} != {expected} ({reference_label})"
+            for j in range(3):
+                assert (
+                    abs(our_rot[i][j] - ref_rot[i][j]) < 1e-6
+                ), f"{type_name}: {link} orientation differs from {reference_label}"
+
+
+def _assert_gz_frames_exist(type_name, urdf):
+    links = {link.getAttribute("name") for link in urdf.getElementsByTagName("link")}
+    for gazebo in urdf.getElementsByTagName("gazebo"):
+        if gazebo.getAttribute("reference"):
+            assert (
+                gazebo.getAttribute("reference") in links
+            ), f"{type_name}: gazebo reference {gazebo.getAttribute('reference')} not in URDF"
+    for frame_id in urdf.getElementsByTagName("gz_frame_id"):
+        assert (
+            frame_id.firstChild.data in links
+        ), f"{type_name}: gz_frame_id {frame_id.firstChild.data} not in URDF"
+
+
+ZED_REFERENCE_XACRO = """<robot name="reference" xmlns:xacro="http://wiki.ros.org/xacro">
+  <link name="cover_link" />
+  <xacro:include filename="$(find husarion_components_description)/urdf/stereolabs_zed.urdf.xacro"
+    ns="camera" />
+  <xacro:camera.zed_camera parent_link="cover_link" model="{model}" />
+</robot>"""
+
+
+def test_zed_frames_match_zed_description(tmpdir_factory):
+    """Own ZED descriptions (Husarion meshes) keep the frames of zed_description, so the
+    zed-ros2-wrapper data lands in the right place. Fails when Stereolabs changes them."""
+    # The ZED frames follow zed_description 0.2.0; a distro whose binaries are older (e.g.
+    # Lyrical, still at 0.1.5 with a different optical_offset_x) has nothing to compare against.
+    version = _package_version("zed_description")
+    if version < (0, 2, 0):
+        pytest.skip(
+            f"installed zed_description {'.'.join(map(str, version))} predates 0.2.0, "
+            "which the ZED frames follow"
+        )
+    for type_name, model in {"zed_2": "zed2", "zed_2i": "zed2i", "zed_x": "zedx"}.items():
+        ours = _render_single(tmpdir_factory, type_name, component_name="")
+        reference = _render_xacro(
+            tmpdir_factory, f"ref_{model}", ZED_REFERENCE_XACRO.format(model=model)
+        )
+        _assert_same_frames(
+            type_name, ours, reference, root="zed_camera_link", reference_package="zed_description"
+        )
+        _assert_gz_frames_exist(type_name, ours)
+
+
+OAK_REFERENCE_XACRO = """<robot name="reference" xmlns:xacro="http://wiki.ros.org/xacro">
+  <link name="cover_link" />
+  <xacro:include filename="$(find husarion_components_description)/urdf/luxonis_depthai.urdf.xacro"
+    ns="camera" />
+  <xacro:camera.luxonis_depthai parent_link="cover_link" model="{model}" />
+</robot>"""
+
+OAK_STEREO_FRAMES = (
+    "oak_left_camera_frame",
+    "oak_left_camera_optical_frame",
+    "oak_right_camera_frame",
+    "oak_right_camera_optical_frame",
+)
+
+
+def test_oak_frames_match_depthai_descriptions(tmpdir_factory):
+    """Own OAK descriptions (Husarion meshes) keep the frames of depthai_descriptions, so the
+    depthai-ros data lands in the right place. Fails when Luxonis changes them.
+    The collision box is ours (sized from our meshes), so it isn't compared."""
+    cases = {
+        # type: (depthai_descriptions model, ignored frames, overridden translations)
+        "oak_d_pro": ("OAK-D-PRO", (), {}),
+        "oak_d_s2_poe": ("OAK-D-S2-POE", (), {}),
+        # OAK-D Pro PoE has the S2 PoE enclosure and frames (board NG9097)
+        "oak_d_pro_poe": ("OAK-D-S2-POE", (), {}),
+        # depthai_descriptions 2.13 places every stereo pair at +-37.5 mm, but on the
+        # CM4 PoE the stereo cameras are 90 mm apart with the RGB camera 13 mm from the
+        # right one (luxonis/depthai-boards OAK-D-CM4-POE.json).
+        "oak_d_cm4_poe": (
+            "OAK-D-CM4-POE",
+            (),
+            {
+                "oak_left_camera_frame": [0.0, 0.077, 0.0],
+                "oak_left_camera_optical_frame": [0.0, 0.077, 0.0],
+                "oak_right_camera_frame": [0.0, -0.013, 0.0],
+                "oak_right_camera_optical_frame": [0.0, -0.013, 0.0],
+            },
+        ),
+        # Not in depthai_descriptions 2.13 - compared with OAK-1 (same single RGB camera).
+        # OAK-1 PoE has no stereo pair, so the left/right frames OAK-1 gets are skipped.
+        "oak_1_poe": ("OAK-1", OAK_STEREO_FRAMES, {}),
+    }
+    for type_name, (model, ignored, overrides) in cases.items():
+        ours = _render_single(tmpdir_factory, type_name, component_name="")
+        reference = _render_xacro(
+            tmpdir_factory, f"ref_{type_name}", OAK_REFERENCE_XACRO.format(model=model)
+        )
+        _assert_same_frames(
+            type_name,
+            ours,
+            reference,
+            root="oak_link",
+            ignored=("oak_model_collision",) + ignored,
+            overrides=overrides,
+            reference_package="depthai_descriptions",
+        )
+        _assert_gz_frames_exist(type_name, ours)
+
+
 EXAMPLE_XACRO = os.path.join(
     husarion_components_description, "urdf/custom_component_example.urdf.xacro"
 )
@@ -374,8 +756,14 @@ def _ouster_lidar_joint(tmpdir_factory, type_name):
 
 def test_ouster_lidar_frame_matches_the_sensor(tmpdir_factory):
     # Ouster's lidar_to_sensor_transform: a 180 deg turn about z and the lidar origin's height,
-    # 36.180 mm on OS0/OS1 and 74.296 mm on OS2. The driver stamps the cloud in os_lidar.
-    for type_name, height in (("LDR10", 0.03618), ("LDR15", 0.03618), ("LDR17", 0.074296)):
+    # 36.180 mm on OS0/OS1, 78.296 mm on OS2 (Rev7 drawing, OS-2-128 metadata; older OS2 units
+    # give 74.296 mm) and 47.824 mm on OSDome. The driver stamps the cloud in os_lidar.
+    for type_name, height in (
+        ("LDR10", 0.03618),
+        ("LDR15", 0.03618),
+        ("LDR17", 0.078296),
+        ("LDR40", 0.047824),
+    ):
         xyz, rpy = _ouster_lidar_joint(tmpdir_factory, type_name)
         assert abs(xyz[2] - height) < 1e-6, (type_name, xyz)
         assert abs(rpy[2] - 3.141592653589793) < 1e-6, (type_name, rpy)
@@ -758,6 +1146,8 @@ def test_spawners_do_not_use_the_namespace_flag():
         get_package_share_directory("husarion_components_description"), "launch"
     )
     for name in os.listdir(launch_dir):
+        if not name.endswith(".py"):  # e.g. __pycache__ after importing gz_components
+            continue
         with open(os.path.join(launch_dir, name), encoding="utf-8") as file:
             assert '"--namespace"' not in file.read(), name
 
