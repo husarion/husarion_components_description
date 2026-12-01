@@ -3,6 +3,34 @@
 Details for specific components, simulation and direct xacro use. For the list of
 components and the config format, see the [README](../README.md).
 
+## Frames and the mounting point
+
+Every component description follows these rules:
+
+1. **The manufacturer's frames come first.** Frame names, poses and the tree are the ones the
+   manufacturer's ROS description or driver uses (`realsense2_description`, `zed_description`,
+   `depthai_descriptions`, ouster-ros, ...), so the driver's data lands in the right place. A
+   deliberate difference is written next to it and covered by a test.
+2. **`xyz` / `rpy` place the mounting point.** When the manufacturer already has a frame there,
+   that frame is it (RealSense `<name>_bottom_screw_frame`, ZED `<name>_camera_link`). When it
+   has none, the description adds `<name>_mount_link`.
+3. **Several screw holes: the geometric centre of the hole pattern**, e.g. the midpoint of a
+   VESA pair of M4 holes, not one of the holes. The mounting frame keeps the axes of the
+   sensor body (x forward, y left, z up).
+4. **`<name>_link` is not always the mounting point.** If the manufacturer defines a frame
+   called that, it keeps the manufacturer's meaning (RealSense: the depth start point; OAK: the
+   RGB camera). Lidars with no such frame use `<name>_link` as the mounting point.
+
+| Component | `xyz` places | Manufacturer frames |
+| --------- | ------------ | ------------------- |
+| rplidar_* | `<name>_link`, centre of the base | `laser` |
+| velodyne_* | `<name>_link`, centre of the base | `velodyne` |
+| ouster_* | `<name>_link` = `os_sensor`, centre of the base | `os_sensor`, `os_lidar`, `os_imu` |
+| livox_mid360 | `<name>_link`, centre of the base | `livox_frame` |
+| realsense_d435, realsense_d555 | `<name>_bottom_screw_frame`, the 1/4-20 hole | `<name>_link`, depth / infra / color frames |
+| zed_* | `<name>_camera_link`, the 1/4-20 hole | `zed_description` frames |
+| oak_d_pro, oak_d_pro_poe, oak_d_s2_poe, oak_d_cm4_poe, oak_1_poe | `<name>_mount_link`, centre of the M4 holes | `<name>_link` (RGB camera), `depthai_descriptions` frames |
+
 ## Camera with no 3D model (`camera_box`)
 
 `camera_box` is for a camera with no 3D model, such as a small USB camera. `xyz` and `rpy`
@@ -33,18 +61,20 @@ the ones depthai stamps (`<name>_rgb_camera_optical_frame`, `<name>_left_…`, `
 the default name is `oak`), following `depthai_descriptions`. `oak_d_lite`, `oak_1` and
 `oak_1_lite` still use the `depthai_descriptions` meshes.
 
-`xyz` places `<name>_link`, which is the RGB camera on the front face (as in
-`depthai_descriptions`) - not the mounting point. From `<name>_link` (x forward, y left, z up) the
-1/4-20 tripod hole of each mesh is at:
+`xyz` places `<name>_mount_link`, the centre of the M4 holes on the back face, with the axes
+of the camera (x forward, y left, z up). `<name>_link` is the RGB camera on the front face, as in
+`depthai_descriptions`. From `<name>_link` the mounting point is at (measured on the Luxonis
+enclosure STEP files linked from `depthai-hardware`):
 
-| Type | Tripod hole x / y / z [mm] |
-| ---- | -------------------------- |
-| oak_d_pro (CAM11) | -17.4 / -37.5 / -19.5 |
-| oak_d_pro_poe (CAM12), oak_d_s2_poe (CAM10) | -25.8 / -37.5 / -29.5 |
-| oak_d_cm4_poe (CAM08) | -13.5 / +88.0 / -39.0 |
-| oak_1_poe (CAM09) | -22.2 / -22.0 / -41.0 |
+| Type | M4 holes | `<name>_mount_link` x / y / z [mm] |
+| ---- | -------- | ---------------------------------- |
+| oak_d_pro (CAM11) | 2, 75 mm apart | -22.9 / 0.0 / -4.8 |
+| oak_d_pro_poe (CAM12), oak_d_s2_poe (CAM10) | 2, 75 mm apart | -31.4 / 0.0 / +1.0 |
+| oak_d_cm4_poe (CAM08) | 4, 75 x 35 mm | -29.7 / +33.5 / -7.0 |
+| oak_1_poe (CAM09) | 4, 45 x 37.5 mm | -31.0 / 0.0 / 0.0 |
 
-So a camera screwed onto a plate at `p` needs `xyz` = `p` minus the offset above (for `rpy` 0).
+Before this, `xyz` placed `<name>_link`. To keep a camera where it was, add the offset above to
+its `xyz` (for `rpy` 0).
 
 - `oak_d_pro_poe` (CAM12) has the S2 PoE enclosure (board NG9097, 111 x 40 x 31.3 mm, Luxonis'
   datasheet) and its frames; the projector window is not drawn and there is no IMU frame.

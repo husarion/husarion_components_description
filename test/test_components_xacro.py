@@ -902,10 +902,13 @@ def test_oak_d_pro_poe_frames(tmpdir_factory):
     assert utils.does_urdf_parse()
     urdf = utils._urdf
 
+    mount = _joints_to(urdf, "oak_mount_link")
+    assert len(mount) == 1
+    assert mount[0].getElementsByTagName("parent")[0].getAttribute("link") == "cover_link"
+    assert _close(_origin(mount[0])[0], [0.1, 0.0, 0.05])
     body = _joints_to(urdf, "oak_link")
     assert len(body) == 1
-    assert body[0].getElementsByTagName("parent")[0].getAttribute("link") == "cover_link"
-    assert _close(_origin(body[0])[0], [0.1, 0.0, 0.05])
+    assert body[0].getElementsByTagName("parent")[0].getAttribute("link") == "oak_mount_link"
 
     for side, y in (("rgb", 0.0), ("left", 0.0375), ("right", -0.0375)):
         frame = _joints_to(urdf, f"oak_{side}_camera_frame")
@@ -922,6 +925,25 @@ def test_oak_d_pro_poe_frames(tmpdir_factory):
             break
     else:
         raise AssertionError("no oak_model_collision link")
+
+
+def test_oak_xyz_places_the_mount_link(tmpdir_factory):
+    # Centre of the M4 holes on the back face, from <name>_link (RGB camera on the front face),
+    # measured on the Luxonis enclosure STEP files.
+    mounts = {
+        "oak_d_pro": [-0.0229, 0.0, -0.0048],
+        "oak_d_pro_poe": [-0.0314, 0.0, 0.0010],
+        "oak_d_s2_poe": [-0.0314, 0.0, 0.0010],
+        "oak_d_cm4_poe": [-0.0297, 0.0335, -0.0070],
+        "oak_1_poe": [-0.0310, 0.0, 0.0],
+    }
+    for type_name, mount in mounts.items():
+        urdf = _render_single(tmpdir_factory, type_name, component_name="")
+        joint = _joints_to(urdf, "oak_mount_link")
+        assert len(joint) == 1, type_name
+        assert joint[0].getElementsByTagName("parent")[0].getAttribute("link") == "cover_link"
+        link_from_mount = _frames_from(urdf, "oak_mount_link")["oak_link"][1]
+        assert _close([-v for v in link_from_mount], mount), type_name
 
 
 def _sensor(urdf, sensor_name):
