@@ -103,7 +103,7 @@ A rack built from 20 x 20 mm V-slot profiles. `elements` lists the profiles, eac
 
 ## Simulation
 
-`launch/gz_components.launch.py` bridges each sensor's Gazebo topics to ROS under the names
+`husarion_components_gazebo/launch/gz_components.launch.py` bridges each sensor's Gazebo topics to ROS under the names
 and frames its vendor's ROS 2 driver uses, so the same config works in simulation and on the
 robot. `<name>` is the component's `name` (the default in brackets), prefixed by the robot
 namespace.

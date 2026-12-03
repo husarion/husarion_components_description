@@ -14,11 +14,9 @@
 
 import os
 
+import launch.logging
 import yaml
 from ament_index_python.packages import get_package_share_directory
-from launch_ros.actions import SetParameter
-
-import launch.logging
 from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
@@ -27,8 +25,9 @@ from launch.actions import (
 )
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import EnvironmentVariable, LaunchConfiguration
+from launch_ros.actions import SetParameter
 
-logger = launch.logging.get_logger("husarion_components_description")
+logger = launch.logging.get_logger("husarion_components_gazebo")
 
 
 def get_value(node: yaml.Node, key: str):
@@ -165,8 +164,9 @@ TYPES_WITHOUT_GZ_BRIDGE = [
 MONO_CAMERAS = ["oak_1", "oak_1_lite", "oak_1_poe"]
 
 
-def load_aliases(package: os.PathLike) -> dict:
+def load_aliases() -> dict:
     """Alias / code -> canonical type, shared with urdf/components.urdf.xacro."""
+    package = get_package_share_directory("husarion_components_description")
     with open(os.path.join(package, "config", "component_aliases.yaml")) as file:
         return yaml.safe_load(file)["aliases"]
 
@@ -183,7 +183,7 @@ def resolve_gz_bridge(component_type, aliases: dict):
 def get_launch_descriptions_from_yaml_node(
     node: yaml.Node, package: os.PathLike, namespace: str
 ) -> IncludeLaunchDescription:
-    aliases = load_aliases(package)
+    aliases = load_aliases()
 
     actions = []
     for index, component in enumerate(node["components"]):
@@ -208,9 +208,7 @@ def get_launch_descriptions_from_yaml_node(
 
 
 def launch_setup(context, *args, **kwargs):
-    husarion_components_description = get_package_share_directory(
-        "husarion_components_description"
-    )
+    husarion_components_gazebo = get_package_share_directory("husarion_components_gazebo")
 
     components_config_path = LaunchConfiguration("components_config_path").perform(context)
     namespace = LaunchConfiguration("namespace").perform(context)
@@ -225,7 +223,7 @@ def launch_setup(context, *args, **kwargs):
     actions = []
     if components_config is not None:
         actions += get_launch_descriptions_from_yaml_node(
-            components_config, husarion_components_description, namespace
+            components_config, husarion_components_gazebo, namespace
         )
 
     return actions

@@ -3,8 +3,7 @@ project(husarion_components_description)
 
 find_package(ament_cmake REQUIRED)
 
-install(DIRECTORY meshes urdf launch config test
-        DESTINATION share/${PROJECT_NAME})
+install(DIRECTORY meshes urdf config test DESTINATION share/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_cmake_pytest REQUIRED)

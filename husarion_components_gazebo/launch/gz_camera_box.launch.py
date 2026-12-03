@@ -1,4 +1,4 @@
-# Copyright 2024 Husarion S.A.
+# Copyright 2026 Husarion S.A.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -15,20 +15,20 @@
 import os
 
 from ament_index_python import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import (
+    EnvironmentVariable,
+    LaunchConfiguration,
+)
 from launch_ros.actions import Node
 from nav2_common.launch import ReplaceString
 
-from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
-from launch.substitutions import EnvironmentVariable, LaunchConfiguration
-
 
 def generate_launch_description():
-    husarion_components_description = get_package_share_directory(
-        "husarion_components_description"
-    )
+    husarion_components_gazebo = get_package_share_directory("husarion_components_gazebo")
     gz_bridge_config_path = os.path.join(
-        husarion_components_description, "config", "gz_velodyne_remappings.yaml"
+        husarion_components_gazebo, "config", "gz_camera_box_remappings.yaml"
     )
 
     robot_namespace = LaunchConfiguration("robot_namespace")
