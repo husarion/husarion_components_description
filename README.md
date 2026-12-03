@@ -12,12 +12,15 @@ same topics as their real drivers.
 mkdir -p ros2_ws/src && cd ros2_ws
 git clone https://github.com/husarion/husarion_components_description.git src/husarion_components_description
 
-export HUSARION_ROS_BUILD_TYPE=simulation  # only if you use Gazebo
-
 rosdep update --rosdistro $ROS_DISTRO
 rosdep install -i --from-path src --rosdistro $ROS_DISTRO -y
 colcon build
 ```
+
+The `gz_*` launch files need Gazebo and controller packages (`ros_gz_sim`, `ros_gz_bridge`,
+`nav2_common`, `depth_image_proc`, `joint_trajectory_controller`, `parallel_gripper_controller`,
+`kortex_description`). This package does not depend on them, so that a robot build stays free of
+Gazebo. The simulation package of the robot has to declare them, as `husarion_ugv_gazebo` does.
 
 Builds on ROS 2 Humble, Jazzy and Lyrical. On Lyrical there is no `kortex_description`
 release yet, so the Kinova manipulators work only if you build it from source.

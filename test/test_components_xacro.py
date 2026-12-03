@@ -1083,7 +1083,7 @@ def test_cameras_stamp_the_optical_frame_of_their_mount(tmpdir_factory):
 
 
 def test_kinova_wrist_camera_stamps_the_optical_frame_of_its_mount(tmpdir_factory):
-    # kortex_description is installed only for HUSARION_ROS_BUILD_TYPE=simulation.
+    # kortex_description comes with the simulation package of the robot, not with this one.
     try:
         get_package_share_directory("kortex_description")
     except LookupError:
