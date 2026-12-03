@@ -1,4 +1,4 @@
-# Copyright 2026 Husarion S.A.
+# Copyright 2024 Husarion S.A.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -12,37 +12,40 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import os
-
-from ament_index_python import get_package_share_directory
-from launch_ros.actions import Node
-from nav2_common.launch import ReplaceString
-
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.substitutions import (
     EnvironmentVariable,
     LaunchConfiguration,
+    PathJoinSubstitution,
 )
+from launch_ros.actions import Node
+from launch_ros.substitutions import FindPackageShare
+from nav2_common.launch import ReplaceString
 
 
 def generate_launch_description():
-    husarion_components_description = get_package_share_directory(
-        "husarion_components_description"
-    )
-    gz_bridge_config_path = os.path.join(
-        husarion_components_description, "config", "gz_camera_box_remappings.yaml"
-    )
-
     robot_namespace = LaunchConfiguration("robot_namespace")
     component_name = LaunchConfiguration("component_name")
-    gz_bridge_name = LaunchConfiguration("gz_bridge_name")
+    initial_joint_controllers = PathJoinSubstitution(
+        [FindPackageShare("husarion_components_description"), "config", "ur_controllers.yaml"]
+    )
 
-    namespaced_gz_bridge_config_path = ReplaceString(
-        source_file=gz_bridge_config_path,
+    namespaced_initial_joint_controllers_path = ReplaceString(
+        source_file=initial_joint_controllers,
         replacements={
-            "<robot_namespace>": robot_namespace,
-            "<component_name>": component_name,
+            "shoulder_pan_joint": [component_name, "_shoulder_pan_joint"],
+            "shoulder_lift_joint": [component_name, "_shoulder_lift_joint"],
+            "elbow_joint": [component_name, "_elbow_joint"],
+            "wrist_1_joint": [component_name, "_wrist_1_joint"],
+            "wrist_2_joint": [component_name, "_wrist_2_joint"],
+            "wrist_3_joint": [component_name, "_wrist_3_joint"],
+            "tool0": [component_name, "_tool0"],
+            "  joint_trajectory_controller:": [
+                "  ",
+                component_name,
+                "_joint_trajectory_controller:",
+            ],
         },
     )
 
@@ -58,26 +61,26 @@ def generate_launch_description():
         description="Namespace which will appear in front of all topics (including /tf and /tf_static).",
     )
 
-    declare_gz_bridge_name = DeclareLaunchArgument(
-        "gz_bridge_name",
-        default_value="gz_bridge",
-        description="Name of gz bridge node.",
-    )
-
-    gz_bridge = Node(
-        package="ros_gz_bridge",
-        executable="parameter_bridge",
-        name=gz_bridge_name,
-        parameters=[{"config_file": namespaced_gz_bridge_config_path}],
+    # There may be other controllers of the joints, but this is the initially-started one
+    initial_joint_controller_spawner_started = Node(
+        package="controller_manager",
+        executable="spawner",
         namespace=robot_namespace,
-        output="screen",
+        arguments=[
+            [component_name, "_joint_trajectory_controller"],
+            "-c",
+            "controller_manager",
+            "--controller-manager-timeout",
+            "10",
+            "--param-file",
+            namespaced_initial_joint_controllers_path,
+        ],
     )
 
     return LaunchDescription(
         [
             declare_component_name,
             declare_robot_namespace,
-            declare_gz_bridge_name,
-            gz_bridge,
+            initial_joint_controller_spawner_started,
         ]
     )

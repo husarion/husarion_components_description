@@ -6,21 +6,40 @@ You list the components in a YAML file, and the robot's description package (for
 `rosbot_description`) adds them to the robot's URDF. In Gazebo the sensors publish on the
 same topics as their real drivers.
 
+The repository holds two packages:
+
+| Package                           | Contents                                                     | Used by                    |
+| --------------------------------- | ------------------------------------------------------------ | -------------------------- |
+| `husarion_components_description` | URDF/xacro, meshes, controller configs, component aliases    | robot and simulation       |
+| `husarion_components_gazebo`      | `gz_*` launch files and Gazebo bridge configs (`ros_gz`, controllers, `depth_image_proc`) | simulation only |
+
 ## Build
 
 ```bash
 mkdir -p ros2_ws/src && cd ros2_ws
 git clone https://github.com/husarion/husarion_components_description.git src/husarion_components_description
 
-export HUSARION_ROS_BUILD_TYPE=simulation  # only if you use Gazebo
-
 rosdep update --rosdistro $ROS_DISTRO
 rosdep install -i --from-path src --rosdistro $ROS_DISTRO -y
 colcon build
 ```
 
+`rosdep install --from-path src` installs the dependencies of both packages, Gazebo included.
+For a robot build without Gazebo, limit it to the packages you need:
+
+```bash
+rosdep install -i --rosdistro $ROS_DISTRO -y \
+  --from-paths $(colcon list --packages-up-to <robot_package> --paths-only)
+colcon build --packages-up-to <robot_package>
+```
+
+or put a `COLCON_IGNORE` file in `src/husarion_components_description/husarion_components_gazebo`
+(rosdep and colcon both skip that directory then).
+
 Builds on ROS 2 Humble, Jazzy and Lyrical. On Lyrical there is no `kortex_description`
 release yet, so the Kinova manipulators work only if you build it from source.
+On Humble there is no `parallel_gripper_controller`, so the Robotiq gripper has no controller
+in simulation.
 
 ## Adding components
 
