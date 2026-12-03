@@ -26,5 +26,5 @@ jobs:
 
       - uses: ros-tooling/action-ros-ci@v0.4
         with:
-          package-name: husarion_components_description
+          package-name: husarion_components_description husarion_components_gazebo
           target-ros2-distro: ${{ matrix.ros-distro }}

@@ -12,10 +12,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from launch_ros.actions import Node
-from launch_ros.substitutions import FindPackageShare
-from nav2_common.launch import ReplaceString
-
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.conditions import IfCondition
@@ -24,6 +20,9 @@ from launch.substitutions import (
     LaunchConfiguration,
     PathJoinSubstitution,
 )
+from launch_ros.actions import Node
+from launch_ros.substitutions import FindPackageShare
+from nav2_common.launch import ReplaceString
 
 
 def generate_launch_description():
@@ -34,14 +33,14 @@ def generate_launch_description():
         [
             FindPackageShare("husarion_components_description"),
             "config",
-            "kinova_7dof_controllers.yaml",
+            "kinova_6dof_controllers.yaml",
         ]
     )
 
     gz_bridge_name = LaunchConfiguration("gz_bridge_name")
     gz_bridge_config_path = PathJoinSubstitution(
         [
-            FindPackageShare("husarion_components_description"),
+            FindPackageShare("husarion_components_gazebo"),
             "config",
             "gz_kinova_remappings.yaml",
         ]

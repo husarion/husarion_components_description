@@ -15,20 +15,20 @@
 import os
 
 from ament_index_python import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import (
+    EnvironmentVariable,
+    LaunchConfiguration,
+)
 from launch_ros.actions import Node
 from nav2_common.launch import ReplaceString
 
-from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
-from launch.substitutions import EnvironmentVariable, LaunchConfiguration
-
 
 def generate_launch_description():
-    husarion_components_description = get_package_share_directory(
-        "husarion_components_description"
-    )
+    husarion_components_gazebo = get_package_share_directory("husarion_components_gazebo")
     gz_bridge_config_path = os.path.join(
-        husarion_components_description, "config", "gz_slamtec_rplidar_remappings.yaml"
+        husarion_components_gazebo, "config", "gz_orbbec_astra_remappings.yaml"
     )
 
     robot_namespace = LaunchConfiguration("robot_namespace")
@@ -70,11 +70,27 @@ def generate_launch_description():
         output="screen",
     )
 
+    # gz stamps its depth point cloud with the optical frame but fills it x-forward, so the
+    # cloud is computed from the depth image instead, as the real driver does.
+    depth_to_points = Node(
+        package="depth_image_proc",
+        executable="point_cloud_xyz_node",
+        name=[gz_bridge_name, "_points"],
+        remappings=[
+            ("image_rect", [robot_namespace, component_name, "/depth/image_raw"]),
+            ("camera_info", [robot_namespace, component_name, "/depth/camera_info"]),
+            ("points", [robot_namespace, component_name, "/depth/points"]),
+        ],
+        namespace=robot_namespace,
+        output="screen",
+    )
+
     return LaunchDescription(
         [
             declare_component_name,
             declare_robot_namespace,
             declare_gz_bridge_name,
             gz_bridge,
+            depth_to_points,
         ]
     )

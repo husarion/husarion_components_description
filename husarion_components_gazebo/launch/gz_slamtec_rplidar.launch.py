@@ -12,36 +12,31 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from launch_ros.actions import Node
-from launch_ros.substitutions import FindPackageShare
-from nav2_common.launch import ReplaceString
+import os
 
+from ament_index_python import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
-from launch.substitutions import (
-    EnvironmentVariable,
-    LaunchConfiguration,
-    PathJoinSubstitution,
-)
+from launch.substitutions import EnvironmentVariable, LaunchConfiguration
+from launch_ros.actions import Node
+from nav2_common.launch import ReplaceString
 
 
 def generate_launch_description():
-    robot_namespace = LaunchConfiguration("robot_namespace")
-    component_name = LaunchConfiguration("component_name")
-
-    initial_joint_controllers = PathJoinSubstitution(
-        [FindPackageShare("husarion_components_description"), "config", "robotiq_controllers.yaml"]
+    husarion_components_gazebo = get_package_share_directory("husarion_components_gazebo")
+    gz_bridge_config_path = os.path.join(
+        husarion_components_gazebo, "config", "gz_slamtec_rplidar_remappings.yaml"
     )
 
-    namespaced_initial_joint_controllers_path = ReplaceString(
-        source_file=initial_joint_controllers,
+    robot_namespace = LaunchConfiguration("robot_namespace")
+    component_name = LaunchConfiguration("component_name")
+    gz_bridge_name = LaunchConfiguration("gz_bridge_name")
+
+    namespaced_gz_bridge_config_path = ReplaceString(
+        source_file=gz_bridge_config_path,
         replacements={
-            "robotiq_85_left_knuckle_joint": [component_name, "_robotiq_85_left_knuckle_joint"],
-            "  robotiq_gripper_controller:": [
-                "  ",
-                component_name,
-                "_robotiq_gripper_controller:",
-            ],
+            "<robot_namespace>": robot_namespace,
+            "<component_name>": component_name,
         },
     )
 
@@ -57,25 +52,26 @@ def generate_launch_description():
         description="Namespace which will appear in front of all topics (including /tf and /tf_static).",
     )
 
-    robotiq_gripper_controller = Node(
-        package="controller_manager",
-        executable="spawner",
+    declare_gz_bridge_name = DeclareLaunchArgument(
+        "gz_bridge_name",
+        default_value="gz_bridge",
+        description="Name of gz bridge node.",
+    )
+
+    gz_bridge = Node(
+        package="ros_gz_bridge",
+        executable="parameter_bridge",
+        name=gz_bridge_name,
+        parameters=[{"config_file": namespaced_gz_bridge_config_path}],
         namespace=robot_namespace,
-        arguments=[
-            [component_name, "_robotiq_gripper_controller"],
-            "-c",
-            "controller_manager",
-            "--controller-manager-timeout",
-            "10",
-            "--param-file",
-            namespaced_initial_joint_controllers_path,
-        ],
+        output="screen",
     )
 
     return LaunchDescription(
         [
             declare_component_name,
             declare_robot_namespace,
-            robotiq_gripper_controller,
+            declare_gz_bridge_name,
+            gz_bridge,
         ]
     )
