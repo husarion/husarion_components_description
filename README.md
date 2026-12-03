@@ -160,4 +160,4 @@ The macro must take the standard parameters `parent_link`, `xyz`, `rpy`, `compon
 `robot_namespace`, `use_tf_prefix` and `component`, which holds the whole YAML entry, so you
 can add fields of your own. Refer to meshes as
 `package://my_robot_description/meshes/...`. Start from the template in
-[urdf/custom_component_example.urdf.xacro](urdf/custom_component_example.urdf.xacro).
+[urdf/custom_component_example.urdf.xacro](husarion_components_description/urdf/custom_component_example.urdf.xacro).
