@@ -626,6 +626,27 @@ def test_ouster_lidar_frame_matches_the_sensor(tmpdir_factory):
         assert abs(rpy[2] - 3.141592653589793) < 1e-6, (type_name, rpy)
 
 
+def test_ouster_has_the_driver_frame_tree(tmpdir_factory):
+    # ouster-ros publishes os_sensor -> os_lidar and os_sensor -> os_imu; os_sensor sits on
+    # <name>_link (the mounting point) and os_imu at the sensor's imu_to_sensor_transform.
+    for component_name, prefix in (("", ""), ("front", "front_")):
+        config_path = tmpdir_factory.mktemp(f"ouster_tree_{prefix}").join("components.yaml")
+        utils = ComponentsYamlParseUtils(str(config_path))
+        utils.save_yaml({"components": [utils.create_component("LDR13", component_name)]})
+        assert utils.does_urdf_parse()
+        frames = _frames_from(utils._urdf, f"{prefix or 'ouster_'}link")
+
+        assert _close(frames[f"{prefix}os_sensor"][1], [0.0, 0.0, 0.0])
+        for child in ("os_lidar", "os_imu"):
+            joint = _joints_to(utils._urdf, f"{prefix}{child}")
+            assert len(joint) == 1, child
+            assert (
+                joint[0].getElementsByTagName("parent")[0].getAttribute("link")
+                == f"{prefix}os_sensor"
+            ), child
+        assert _close(frames[f"{prefix}os_imu"][1], [0.006253, -0.011775, 0.007645])
+
+
 def _render_camera_box(tmpdir_factory, folder, entries):
     config_path = tmpdir_factory.mktemp(folder).join("components.yaml")
     utils = ComponentsYamlParseUtils(str(config_path))
@@ -738,10 +759,13 @@ def test_oak_d_pro_poe_frames(tmpdir_factory):
     assert utils.does_urdf_parse()
     urdf = utils._urdf
 
+    mount = _joints_to(urdf, "oak_mount_link")
+    assert len(mount) == 1
+    assert mount[0].getElementsByTagName("parent")[0].getAttribute("link") == "cover_link"
+    assert _close(_origin(mount[0])[0], [0.1, 0.0, 0.05])
     body = _joints_to(urdf, "oak_link")
     assert len(body) == 1
-    assert body[0].getElementsByTagName("parent")[0].getAttribute("link") == "cover_link"
-    assert _close(_origin(body[0])[0], [0.1, 0.0, 0.05])
+    assert body[0].getElementsByTagName("parent")[0].getAttribute("link") == "oak_mount_link"
 
     for side, y in (("rgb", 0.0), ("left", 0.0375), ("right", -0.0375)):
         frame = _joints_to(urdf, f"oak_{side}_camera_frame")
@@ -758,6 +782,28 @@ def test_oak_d_pro_poe_frames(tmpdir_factory):
             break
     else:
         raise AssertionError("no oak_model_collision link")
+
+
+def test_oak_xyz_places_the_mount_link(tmpdir_factory):
+    # Centre of the M4 holes on the back face, from <name>_link (RGB camera), measured on the
+    # Luxonis enclosure STEP files.
+    mounts = {
+        "oak_d_pro": [-0.0229, 0.0, -0.0048],
+        "oak_d_pro_poe": [-0.0314, 0.0, 0.0010],
+        "oak_d_s2_poe": [-0.0314, 0.0, 0.0010],
+        "oak_d_cm4_poe": [-0.0297, 0.0335, -0.0070],
+        "oak_1_poe": [-0.0310, 0.0, 0.0],
+        "oak_d_lite": [-0.0149, 0.0, -0.0005],
+        "oak_1": [-0.0228, 0.0, -0.0077],
+        "oak_1_lite": [-0.0228, 0.0, -0.0077],
+    }
+    for type_name, mount in mounts.items():
+        urdf = _render_single(tmpdir_factory, type_name, component_name="")
+        joint = _joints_to(urdf, "oak_mount_link")
+        assert len(joint) == 1, type_name
+        assert joint[0].getElementsByTagName("parent")[0].getAttribute("link") == "cover_link"
+        link_from_mount = _frames_from(urdf, "oak_mount_link")["oak_link"][1]
+        assert _close([-v for v in link_from_mount], mount), type_name
 
 
 def _sensor(urdf, sensor_name):
