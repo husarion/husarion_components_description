@@ -41,10 +41,41 @@ limitations under the License.
 
     <xacro:include filename="$(find depthai_descriptions)/urdf/include/depthai_macro.urdf.xacro" />
 
-    <xacro:depthai_camera camera_name="${component_name}" parent="${parent_link}"
+    <!-- xyz / rpy place <name>_mount_link: the centre of the two M4 holes on the back face, axes
+      as <name>_link (the RGB camera). Offsets from <name>_link, measured on the Luxonis enclosure
+      STEP files (DM9095 for OAK-D-LITE; OAK-1_ENCLOSURE, shared by every USB OAK-1, for OAK-1)
+      against the front face of the depthai_descriptions mesh. -->
+    <xacro:property name="mount_dict"
+      value="${dict([
+      ('OAK-D-LITE', (-0.0149, 0.0, -0.0005)),
+      ('OAK-1', (-0.0228, 0.0, -0.0077)),
+      ])}" />
+
+    <xacro:if value="${model in mount_dict}">
+      <xacro:property name="mount_offset" value="${mount_dict[model]}" />
+
+      <link name="${component_name_underscore_nonempty}mount_link" />
+
+      <joint name="${component_name}_mount_joint" type="fixed">
+        <parent link="${parent_link}" />
+        <child link="${component_name_underscore_nonempty}mount_link" />
+        <origin xyz="${xyz}" rpy="${rpy}" />
+      </joint>
+
+      <xacro:property name="camera_parent" value="${component_name_underscore_nonempty}mount_link" />
+      <xacro:property name="camera_xyz" value="${-mount_offset[0]} ${-mount_offset[1]} ${-mount_offset[2]}" />
+      <xacro:property name="camera_rpy" value="0.0 0.0 0.0" />
+    </xacro:if>
+    <xacro:unless value="${model in mount_dict}">
+      <xacro:property name="camera_parent" value="${parent_link}" />
+      <xacro:property name="camera_xyz" value="${xyz}" />
+      <xacro:property name="camera_rpy" value="${rpy}" />
+    </xacro:unless>
+
+    <xacro:depthai_camera camera_name="${component_name}" parent="${camera_parent}"
       base_frame="${component_name_underscore_nonempty}link" camera_model="${model}"
-      cam_pos_x="${xyz.split()[0]}" cam_pos_y="${xyz.split()[1]}" cam_pos_z="${xyz.split()[2]}"
-      cam_roll="${rpy.split()[0]}" cam_pitch="${rpy.split()[1]}" cam_yaw="${rpy.split()[2]}"
+      cam_pos_x="${camera_xyz.split()[0]}" cam_pos_y="${camera_xyz.split()[1]}" cam_pos_z="${camera_xyz.split()[2]}"
+      cam_roll="${camera_rpy.split()[0]}" cam_pitch="${camera_rpy.split()[1]}" cam_yaw="${camera_rpy.split()[2]}"
       simulation="${use_sim}" />
 
     <!-- depthai_descriptions ships no collision geometry for the camera body (visual-only

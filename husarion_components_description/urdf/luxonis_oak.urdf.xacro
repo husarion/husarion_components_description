@@ -51,6 +51,7 @@ limitations under the License.
     <!-- Visual, collision and inertial are expressed in <name>_model_origin (mesh axes).
       mass from docs.luxonis.com, inertia of a solid box approximation of the collision geometry -->
     <xacro:if value="${model == 'OAK-D-PRO'}">
+      <xacro:property name="mount_xyz" value="-0.0229 0.0 -0.0048" />
       <xacro:property name="mesh" value="luxonis_oak_d_pro" />
       <xacro:property name="has_stereo" value="${True}" />
       <xacro:property name="left_y" value="0.0375" />
@@ -68,6 +69,7 @@ limitations under the License.
     </xacro:if>
 
     <xacro:if value="${model == 'OAK-D-CM4-POE'}">
+      <xacro:property name="mount_xyz" value="-0.0297 0.0335 -0.0070" />
       <xacro:property name="mesh" value="luxonis_oak_d_cm4_poe" />
       <xacro:property name="has_stereo" value="${True}" />
       <xacro:property name="left_y" value="0.077" />
@@ -90,6 +92,7 @@ limitations under the License.
       cameras at y +-37.5 mm. The projector window is not drawn, and there is no IMU frame
       because Luxonis publishes no IMU position for it. -->
     <xacro:if value="${model in ['OAK-D-S2-POE', 'OAK-D-PRO-POE']}">
+      <xacro:property name="mount_xyz" value="-0.0314 0.0 0.0010" />
       <xacro:property name="mesh" value="luxonis_oak_d_s2_poe" />
       <xacro:property name="has_stereo" value="${True}" />
       <xacro:property name="left_y" value="0.0375" />
@@ -107,6 +110,7 @@ limitations under the License.
     </xacro:if>
 
     <xacro:if value="${model == 'OAK-1-POE'}">
+      <xacro:property name="mount_xyz" value="-0.0310 0.0 0.0" />
       <xacro:property name="mesh" value="luxonis_oak_1_poe" />
       <xacro:property name="has_stereo" value="${False}" />
       <xacro:property name="has_imu" value="${False}" />
@@ -121,13 +125,25 @@ limitations under the License.
       </xacro:property>
     </xacro:if>
 
-    <!-- base frame of the sensor is the RGB camera on the front face -->
+    <!-- xyz / rpy place <name>_mount_link: the centre of the M4 holes on the back face, axes as
+      <name>_link. Its offset from <name>_link (the RGB camera on the front face) is mount_xyz,
+      measured on the Luxonis enclosure STEP files (depthai-hardware Mechanical/README.md). -->
+    <xacro:property name="mount_offset" value="${[float(v) for v in mount_xyz.split()]}" />
+
+    <link name="${component_name_underscore_nonempty}mount_link" />
+
+    <joint name="${component_name}_mount_joint" type="fixed">
+      <parent link="${parent_link}" />
+      <child link="${component_name_underscore_nonempty}mount_link" />
+      <origin xyz="${xyz}" rpy="${rpy}" />
+    </joint>
+
     <link name="${base_frame}" />
 
     <joint name="${component_name}_center_joint" type="fixed">
-      <parent link="${parent_link}" />
+      <parent link="${component_name_underscore_nonempty}mount_link" />
       <child link="${base_frame}" />
-      <origin xyz="${xyz}" rpy="${rpy}" />
+      <origin xyz="${-mount_offset[0]} ${-mount_offset[1]} ${-mount_offset[2]}" rpy="0.0 0.0 0.0" />
     </joint>
 
     <link name="${component_name}_model_origin">

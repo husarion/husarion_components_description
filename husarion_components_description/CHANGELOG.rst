@@ -12,6 +12,9 @@ Forthcoming
 * Add Luxonis OAK-D CM4 PoE (CAM08), OAK-1 PoE (CAM09) and OAK-D S2 PoE (CAM10)
 * Warn about unknown component types in simulation
 * Make the OS2, OSDome, MID-360 and OAK mesh materials non-metallic for Gazebo
+* Breaking: OAK ``xyz`` (all models) places the new ``<name>_mount_link`` (centre of the M4 holes) instead of ``<name>_link``; add the offset from docs/components.md to keep a camera in place
+* Add Ouster ``os_sensor`` and ``os_imu`` frames (ouster-ros frame tree)
+* Document the frame rules: manufacturer frames first, ``xyz`` on the mounting point
 
 0.1.1 (2026-06-29)
 ------------------
